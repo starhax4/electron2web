@@ -1,0 +1,1069 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+<title>electron2web Field Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: sticky contents rail on the left, one reading column; diagrams use two fixed hues —
+   amber = Electron main process side, blue = browser tab side — everywhere on the page. */
+:root {
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --ink: #18212c;
+  --muted: #586473;
+  --line: #d5dbe3;
+  --line-strong: #8d98a6;
+  --main: #b0560b;
+  --main-soft: #fcf0e2;
+  --web: #1f5fcf;
+  --web-soft: #e8f0fd;
+  --danger: #b42318;
+  --ok: #1d7a4c;
+  --code-bg: #edf0f5;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e131a; --surface: #151c25; --ink: #e3e8ee; --muted: #98a4b2; --line: #28323f; --line-strong: #5d6a7a;
+    --main: #f2a553; --main-soft: #2a1f14; --web: #74a6ff; --web-soft: #13213a; --danger: #ff7d6e; --ok: #5ccf92; --code-bg: #1a2330;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e131a; --surface: #151c25; --ink: #e3e8ee; --muted: #98a4b2; --line: #28323f; --line-strong: #5d6a7a;
+  --main: #f2a553; --main-soft: #2a1f14; --web: #74a6ff; --web-soft: #13213a; --danger: #ff7d6e; --ok: #5ccf92; --code-bg: #1a2330;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.6; }
+.wrap {
+  display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 48px;
+  max-width: 1180px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 96px;
+}
+nav.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; max-height: calc(100vh - 48px); overflow-y: auto; font-family: var(--display); font-size: 14px; }
+nav.toc p { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; font-weight: 700; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: t; }
+nav.toc a { display: block; padding: 4px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; border-left: 2px solid transparent; }
+nav.toc a:hover, nav.toc a:focus-visible { background: var(--surface); border-left-color: var(--main); outline: none; }
+nav.toc .grp { margin-top: 12px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding-left: 12px; }
+main { min-width: 0; max-width: 800px; }
+
+h1, h2, h3, h4 { font-family: var(--display); text-wrap: balance; line-height: 1.15; }
+h1 { font-size: clamp(36px, 6vw, 58px); font-weight: 800; letter-spacing: -.02em; margin: 0 0 14px; }
+h2 { font-size: clamp(26px, 3.4vw, 34px); font-weight: 700; margin: 72px 0 14px; letter-spacing: -.01em; scroll-margin-top: 24px; }
+h3 { font-size: 20px; font-weight: 700; margin: 36px 0 8px; }
+h4 { font-size: 16px; font-weight: 700; margin: 22px 0 6px; }
+.eyebrow { font-family: var(--display); font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--main); margin: 0 0 8px; }
+.lede { font-size: 20px; color: var(--muted); max-width: 62ch; margin: 0; }
+p, li { max-width: 68ch; }
+a { color: var(--web); }
+code { font-family: var(--mono); font-size: .84em; background: var(--code-bg); padding: .08em .35em; border-radius: 4px; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font-size: 13.5px; line-height: 1.55; margin: 14px 0; }
+pre code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
+.k { color: var(--main); } .c { color: var(--muted); } .w { color: var(--web); }
+strong { font-weight: 600; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 22px 0 0; font-family: var(--display); font-size: 14px; }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.sw { width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid; display: inline-block; }
+.sw.m { background: var(--main-soft); border-color: var(--main); }
+.sw.w { background: var(--web-soft); border-color: var(--web); }
+
+.pitch { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; margin-top: 28px; }
+.pitch h3 { margin-top: 0; }
+.pitch p { margin: 0 0 10px; }
+.pitch p:last-child { margin-bottom: 0; }
+
+figure { margin: 26px 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 16px 12px; }
+.scroll { overflow-x: auto; }
+figure svg { display: block; width: 100%; min-width: 660px; height: auto; color: var(--ink); }
+figcaption { font-size: 15px; color: var(--muted); margin-top: 10px; max-width: 70ch; }
+figcaption b { color: var(--ink); font-weight: 600; }
+
+.dg text { font-family: var(--mono); font-size: 12px; fill: currentColor; }
+.dg .s { font-size: 11px; fill: var(--muted); }
+.dg .h { font-family: var(--display); font-weight: 700; font-size: 12.5px; letter-spacing: .08em; }
+.dg .b { font-weight: 600; }
+.dg .sl { font-size: 11.5px; }
+.dg .halo { paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+.dg .bx { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.2; }
+.dg .bm { fill: var(--main-soft); stroke: var(--main); stroke-width: 1.5; }
+.dg .bw { fill: var(--web-soft); stroke: var(--web); stroke-width: 1.5; }
+.dg .lane-m { fill: var(--main-soft); stroke: none; }
+.dg .lane-w { fill: var(--web-soft); stroke: none; }
+.dg .dash { stroke-dasharray: 5 4; }
+.dg .ln { stroke: currentColor; stroke-width: 1.4; fill: none; }
+.dg .lm { stroke: var(--main); }
+.dg .lw { stroke: var(--web); }
+.dg .ld { stroke: var(--danger); }
+.dg .hot { stroke-width: 2.6; }
+.dg .life { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 4; }
+.dg .tm { fill: var(--main); }
+.dg .tw { fill: var(--web); }
+.dg .td { fill: var(--danger); }
+.dg .fc { fill: currentColor; }
+
+.tbl { overflow-x: auto; margin: 18px 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.45; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+th { font-family: var(--display); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); background: var(--bg); font-weight: 700; }
+tr:last-child td { border-bottom: none; }
+td code { font-size: .82em; }
+td.m, th.m { white-space: nowrap; }
+
+ol.steps { padding-left: 0; list-style: none; counter-reset: s; display: grid; gap: 10px; }
+ol.steps > li { counter-increment: s; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; max-width: none; }
+ol.steps > li::before { content: counter(s); font-family: var(--display); font-weight: 800; font-size: 14px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--main-soft); color: var(--main); border: 1.5px solid var(--main); margin-top: 1px; }
+ol.steps > li > div { min-width: 0; }
+
+.callout { border-left: 3px solid var(--main); background: var(--surface); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 18px 0; }
+.callout.warn { border-left-color: var(--danger); }
+.callout.web { border-left-color: var(--web); }
+.callout p { margin: 0; }
+.callout p + p { margin-top: 8px; }
+.tag { display: inline-block; font-family: var(--display); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 1px 7px; border-radius: 999px; border: 1px solid; vertical-align: 2px; }
+.tag.ok { color: var(--ok); } .tag.no { color: var(--danger); } .tag.part { color: var(--main); }
+
+.why { display: grid; gap: 12px; margin: 18px 0; }
+.why > div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.why h4 { margin: 0 0 4px; font-size: 16px; }
+.why p { margin: 0; font-size: 15.5px; }
+.why .src { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+details.qa { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin: 8px 0; }
+details.qa summary { cursor: pointer; padding: 12px 16px; font-family: var(--display); font-weight: 700; font-size: 16px; list-style: none; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; }
+details.qa summary::-webkit-details-marker { display: none; }
+details.qa summary::before { content: "+"; color: var(--main); font-size: 18px; line-height: 1.2; }
+details.qa[open] summary::before { content: "–"; }
+details.qa summary:focus-visible { outline: 2px solid var(--web); outline-offset: 2px; border-radius: 10px; }
+details.qa .a { padding: 0 16px 14px 46px; font-size: 16px; }
+details.qa .a p { margin: 0 0 8px; }
+.qcat { font-family: var(--display); font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 28px 0 6px; }
+.toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 4px; }
+button.btn { font-family: var(--display); font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); cursor: pointer; }
+button.btn:hover { border-color: var(--main); }
+button.btn:focus-visible { outline: 2px solid var(--web); outline-offset: 2px; }
+
+footer { margin-top: 80px; font-size: 14px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 18px; }
+
+@media (max-width: 900px) {
+  .wrap { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: 24px 64px; }
+  nav.toc { position: static; max-height: none; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 28px; }
+  nav.toc ol { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+  nav.toc .grp { grid-column: 1 / -1; }
+  body { font-size: 16.5px; }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<nav class="toc" aria-label="Contents">
+  <p>Contents</p>
+  <ol>
+    <li><a href="#pitch">The 60-second answer</a></li>
+    <li class="grp">Foundations</li>
+    <li><a href="#electron">Electron fundamentals</a></li>
+    <li><a href="#idea">The core idea</a></li>
+    <li class="grp">How it works</li>
+    <li><a href="#architecture">Architecture map</a></li>
+    <li><a href="#startup">Startup flow</a></li>
+    <li><a href="#pageload">Page load, step by step</a></li>
+    <li><a href="#ipc">IPC over WebSocket</a></li>
+    <li><a href="#state">Window state mirroring</a></li>
+    <li><a href="#origins">Origins and slots</a></li>
+    <li><a href="#bundling">Preload bundling</a></li>
+    <li><a href="#codec">Encoding</a></li>
+    <li class="grp">Hard parts</li>
+    <li><a href="#security">Security model</a></li>
+    <li><a href="#public">Public host mode</a></li>
+    <li><a href="#resilience">Restarts and failure</a></li>
+    <li><a href="#decisions">Design decisions</a></li>
+    <li><a href="#limits">Limits and roadmap</a></li>
+    <li class="grp">Prep</li>
+    <li><a href="#reference">Protocol reference</a></li>
+    <li><a href="#interview">Interview questions</a></li>
+  </ol>
+</nav>
+
+<main>
+<header>
+  <p class="eyebrow">electron2web 0.1.0-beta.2 · study guide</p>
+  <h1>electron2web, end to end</h1>
+  <p class="lede">How an Electron app's windows end up in a Chrome tab while its main process keeps running in real Electron. Every claim here is taken from the source in <code>packages/electron2web</code>.</p>
+  <div class="legend" aria-label="Diagram colours">
+    <span><i class="sw m"></i>Electron main process side</span>
+    <span><i class="sw w"></i>Browser tab side</span>
+  </div>
+</header>
+
+<!-- ============================================================ PITCH -->
+<section>
+<div class="pitch" id="pitch">
+  <h3>The 60-second answer</h3>
+  <p><strong>What it is.</strong> A CLI that runs your Electron app's renderer in a normal browser tab. The main process doesn't move: it keeps running in real Electron with full Node and OS access. Only the renderer side moves into Chrome.</p>
+  <p><strong>How.</strong> The CLI injects a require hook through <code>NODE_OPTIONS</code>. Inside the main process, the hook intercepts <code>require('electron')</code> and returns a patched module. <code>BrowserWindow</code> becomes a subclass that creates the real window hidden, and <code>loadURL</code> only records where the window should point. A bridge server inside main serves a shell page on <code>app.localhost</code>. Each window is an iframe on its own <code>o&lt;n&gt;.app.localhost</code> origin. The bridge proxies your dev server, injects a loader script, and serves a browser version of <code>ipcRenderer</code>/<code>contextBridge</code> plus your preload re-bundled with esbuild. IPC travels over a WebSocket as msgpack. Window state (bounds, focus, minimised) lives in main and is mirrored in both directions.</p>
+  <p><strong>Why.</strong> Browser agents and Playwright can't see native windows, but they can read a DOM. It also lets a teammate use your dev build through a tunnel, and Chrome DevTools works against the real app.</p>
+  <p><strong>Security.</strong> The bridge listens on loopback only. It checks the <code>Host</code> header against an allowlist, which blocks DNS rebinding. A random token is exchanged for an <code>HttpOnly; SameSite=Strict</code> cookie, and every WebSocket and sync POST must carry a same-origin <code>Origin</code> header. Anyone who holds the link controls the main process, and the docs say that plainly.</p>
+</div>
+</section>
+
+<!-- ============================================================ ELECTRON -->
+<section>
+<h2 id="electron">Electron fundamentals you need first</h2>
+<p>Electron is Chromium plus Node.js in one runtime, split into processes. Every electron2web decision maps back to one of these concepts, so know them cold.</p>
+
+<figure>
+<div class="scroll">
+<svg class="dg" viewBox="0 0 760 290" role="img" aria-label="Electron process model: the main process talks to each renderer's preload over IPC; the page only sees what the preload exposes through contextBridge.">
+  <defs>
+    <marker id="f1a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="fc"/></marker>
+  </defs>
+  <rect class="bm" x="20" y="30" width="250" height="230" rx="10"/>
+  <text class="h tm" x="36" y="56">MAIN PROCESS</text>
+  <text class="s" x="36" y="74">Node.js + Electron APIs</text>
+  <text x="36" y="106">app · lifecycle</text>
+  <text x="36" y="130">BrowserWindow</text>
+  <text x="36" y="154">ipcMain.handle / on</text>
+  <text x="36" y="178">dialog · Menu · Tray</text>
+  <text x="36" y="202">fs · child_process · net</text>
+  <text class="s" x="36" y="242">exactly one per app</text>
+
+  <rect class="bw" x="430" y="30" width="310" height="230" rx="10"/>
+  <text class="h tw" x="446" y="56">RENDERER PROCESS</text>
+  <text class="s" x="446" y="74">Chromium · one per window</text>
+  <rect class="bx" x="450" y="92" width="270" height="64" rx="6"/>
+  <text class="b" x="466" y="117">preload.js</text>
+  <text class="s" x="466" y="139">isolated world · ipcRenderer</text>
+  <rect class="bx" x="450" y="182" width="270" height="62" rx="6"/>
+  <text class="b" x="466" y="207">your page (React, Vue…)</text>
+  <text class="s" x="466" y="228">main world · window.api only</text>
+  <line class="ln" x1="585" y1="182" x2="585" y2="160" marker-end="url(#f1a)"/>
+  <text class="s halo" x="594" y="175">calls window.api</text>
+
+  <line class="ln" x1="448" y1="112" x2="274" y2="112" marker-end="url(#f1a)"/>
+  <text class="sl halo" x="360" y="104" text-anchor="middle">invoke · send</text>
+  <line class="ln" x1="274" y1="138" x2="448" y2="138" marker-end="url(#f1a)"/>
+  <text class="sl halo" x="360" y="158" text-anchor="middle">reply · webContents.send</text>
+  <text class="s" x="360" y="200" text-anchor="middle">IPC over Mojo</text>
+  <text class="s" x="360" y="216" text-anchor="middle">structured clone</text>
+</svg>
+</div>
+<figcaption><b>The trust boundary is the IPC pipe.</b> The page never touches Node. The preload decides which functions to expose with <code>contextBridge</code>, and main decides what each channel is allowed to do.</figcaption>
+</figure>
+
+<h3>Concepts, one line each</h3>
+<div class="tbl"><table>
+<thead><tr><th>Concept</th><th>What it means</th><th>Where it shows up in electron2web</th></tr></thead>
+<tbody>
+<tr><td><strong>Main process</strong></td><td>One Node.js process. It owns app lifecycle, windows, menus, and OS access. <code>process.type === 'browser'</code>.</td><td>Stays in real Electron, unchanged. The hook only acts when <code>process.type === 'browser'</code>.</td></tr>
+<tr><td><strong>Renderer</strong></td><td>A Chromium process that renders one window's web page.</td><td>Replaced by a Chrome tab iframe. The real renderer stays hidden and empty.</td></tr>
+<tr><td><strong>Preload</strong></td><td>A script that runs in the renderer before the page. It has <code>ipcRenderer</code> and <code>contextBridge</code>.</td><td>Re-bundled by esbuild, with <code>electron</code> pointed at a browser shim.</td></tr>
+<tr><td><strong>contextIsolation</strong></td><td>Preload and page run in separate JS worlds, so the page can't reach preload globals or tamper with built-in prototypes. Default on since Electron 12.</td><td><span class="tag no">not emulated</span> Preload and page share one world in the tab.</td></tr>
+<tr><td><strong>sandbox</strong></td><td>The renderer is OS-sandboxed, and the preload gets only a small polyfilled <code>require</code>. Default on since Electron 20 (unless <code>nodeIntegration</code> is set).</td><td>Has no meaning in the tab: the preload has no Node at all, and Node built-ins become throwing stubs.</td></tr>
+<tr><td><strong>nodeIntegration</strong></td><td>Gives page code full Node. Off by default and dangerous.</td><td>The bridge logs a warning. Node calls in the page won't work.</td></tr>
+<tr><td><strong>BrowserWindow vs webContents</strong></td><td>A BrowserWindow is the OS frame. Its <code>webContents</code> is the page inside it: navigation, IPC, <code>executeJavaScript</code>, events.</td><td>Both are patched. Frame methods go to the panel, and content methods go to the tab.</td></tr>
+<tr><td><strong>Structured clone</strong></td><td>The algorithm Electron uses to serialise IPC values (since v9). Functions, DOM nodes, and class prototypes don't survive.</td><td>msgpackr with structured-clone options gets close to it.</td></tr>
+<tr><td><strong>ready-to-show</strong></td><td>Fires once the page has rendered for the first time. Apps create the window with <code>show:false</code> and call <code>win.show()</code> here to avoid a white flash.</td><td>Fires on the tab's first <code>load</code> event.</td></tr>
+<tr><td><strong>event.sender / senderFrame</strong></td><td>The <code>webContents</code> / frame that sent an IPC message. Validate it before you trust the message.</td><td><code>sender</code> is the real, hidden <code>webContents</code>, so <code>BrowserWindow.fromWebContents(event.sender)</code> works. <code>senderFrame</code> is a stand-in object.</td></tr>
+</tbody></table></div>
+
+<h3>The IPC patterns</h3>
+<div class="tbl"><table>
+<thead><tr><th>Pattern</th><th>Direction</th><th>Blocks?</th><th>electron2web transport</th></tr></thead>
+<tbody>
+<tr><td><code>ipcRenderer.invoke</code> ↔ <code>ipcMain.handle</code></td><td>renderer → main → renderer</td><td>no (Promise)</td><td>WS frame <code>invoke</code>, answered by a <code>result</code> frame</td></tr>
+<tr><td><code>ipcRenderer.send</code> → <code>ipcMain.on</code></td><td>renderer → main</td><td>no</td><td>WS frame <code>send</code>, emitted on <code>webContents.ipc</code>, then on <code>ipcMain</code></td></tr>
+<tr><td><code>ipcRenderer.sendSync</code> ↔ <code>event.returnValue</code></td><td>renderer → main → renderer</td><td><strong>yes</strong>, the renderer freezes</td><td>synchronous <code>XMLHttpRequest</code> POST to <code>/__electron2web/sync</code></td></tr>
+<tr><td><code>webContents.send</code> / <code>event.reply</code> → <code>ipcRenderer.on</code></td><td>main → renderer</td><td>no</td><td>WS frame <code>push</code></td></tr>
+<tr><td><code>webContents.executeJavaScript</code></td><td>main → renderer → main</td><td>no</td><td><code>call</code> / <code>call-result</code> frames, plus a same-origin <code>&lt;script src&gt;</code></td></tr>
+<tr><td><code>postMessage</code> + MessagePorts</td><td>both</td><td>no</td><td><span class="tag no">not supported</span></td></tr>
+</tbody></table></div>
+
+<h3>Electron's own security checklist, and what changes here</h3>
+<div class="tbl"><table>
+<thead><tr><th>Recommendation</th><th>Effect in electron2web</th></tr></thead>
+<tbody>
+<tr><td>Keep <code>contextIsolation</code> on</td><td>Lost in the tab. <code>exposeInMainWorld</code> is a plain <code>Object.defineProperty(globalThis, …)</code>, and any page script can reach <code>globalThis.__electronShim.ipcRenderer</code>.</td></tr>
+<tr><td>Don't load remote content in a window with a preload</td><td>Matters even more here: any script on the page can talk IPC directly. The project's SECURITY.md lists this as out of scope, because the same risk exists in Electron.</td></tr>
+<tr><td>Validate <code>event.senderFrame</code></td><td><code>senderFrame.url</code> and <code>origin</code> are the window's target URL, so origin checks keep working. <code>processId</code> and <code>routingId</code> are <code>-1</code>.</td></tr>
+<tr><td>Use a strict CSP</td><td>Respected. That's why every injected script is an external same-origin <code>src</code> and msgpackr uses its no-eval build. CSP <code>frame-ancestors</code> and <code>X-Frame-Options</code> <em>are</em> stripped, so the page can sit in an iframe.</td></tr>
+<tr><td><code>setWindowOpenHandler</code>, <code>will-navigate</code></td><td>Not wired yet. Listed as P1 on the roadmap.</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- ============================================================ IDEA -->
+<section>
+<h2 id="idea">The core idea: move the renderer, keep main</h2>
+<p>Exactly one edge of the system changes. The IPC pipe between main and renderer becomes a WebSocket on loopback. Main keeps its real window object, so APIs that need one still work, but that window is never shown and never loads content.</p>
+
+<figure>
+<div class="scroll">
+<svg class="dg" viewBox="0 0 820 340" role="img" aria-label="Before and after: plain Electron connects main and renderer with an IPC pipe; electron2web replaces that edge with a WebSocket to a Chrome tab and keeps a hidden real window in main.">
+  <defs>
+    <marker id="f2a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="fc"/></marker>
+    <marker id="f2w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="tw"/></marker>
+  </defs>
+  <text class="h" x="20" y="28">PLAIN ELECTRON</text>
+  <rect class="bm" x="20" y="42" width="220" height="80" rx="8"/>
+  <text class="b" x="36" y="76">Main process</text>
+  <text class="s" x="36" y="98">app code + ipcMain</text>
+  <rect class="bw" x="560" y="42" width="240" height="80" rx="8"/>
+  <text class="b" x="576" y="76">Electron renderer</text>
+  <text class="s" x="576" y="98">preload + page</text>
+  <line class="ln" x1="244" y1="82" x2="556" y2="82" marker-start="url(#f2a)" marker-end="url(#f2a)"/>
+  <text class="sl halo" x="400" y="74" text-anchor="middle">IPC pipe (Mojo)</text>
+  <text class="s" x="400" y="102" text-anchor="middle">inside one app, one machine</text>
+
+  <line class="ln dash" x1="20" y1="148" x2="800" y2="148" style="stroke: var(--line)"/>
+
+  <text class="h" x="20" y="178">WITH ELECTRON2WEB</text>
+  <rect class="bm" x="20" y="192" width="220" height="96" rx="8"/>
+  <text class="b" x="36" y="220">Main process (unchanged)</text>
+  <text class="s" x="36" y="242">app code + ipcMain</text>
+  <text class="tm" x="36" y="266">+ bridge on 127.0.0.1</text>
+  <rect class="bx dash" x="20" y="298" width="220" height="32" rx="6"/>
+  <text class="s" x="36" y="319">real BrowserWindow, hidden</text>
+  <rect class="bw" x="560" y="192" width="240" height="96" rx="8"/>
+  <text class="b" x="576" y="220">Chrome tab (iframe)</text>
+  <text class="s" x="576" y="242">runtime shim + preload bundle</text>
+  <text class="s" x="576" y="266">+ your page, unchanged</text>
+  <line class="ln lw hot" x1="246" y1="236" x2="552" y2="236" marker-start="url(#f2w)" marker-end="url(#f2w)"/>
+  <text class="sl halo tw" x="400" y="226" text-anchor="middle">WebSocket · msgpack frames</text>
+  <text class="s halo" x="400" y="256" text-anchor="middle">plus HTTP: pages, scripts, sendSync</text>
+</svg>
+</div>
+<figcaption><b>The only edge that changes is the blue one.</b> Main-process code, <code>ipcMain</code> handlers, and page code stay as they are. The preload is re-bundled but its source doesn't change.</figcaption>
+</figure>
+
+<div class="callout"><p><strong>Interview framing:</strong> "It's a transport swap with emulation on both ends. On the main side, Electron's window and webContents APIs are patched to talk to a bridge. On the browser side, Electron's renderer API is shimmed to talk to the same bridge."</p></div>
+</section>
+
+<!-- ============================================================ ARCHITECTURE -->
+<section>
+<h2 id="architecture">Architecture map</h2>
+<p>There are three places code runs: your terminal, the Electron main process, and Chrome. The package is small, about 2,000 lines of logic across a handful of files.</p>
+
+<figure>
+<div class="scroll">
+<svg class="dg" viewBox="0 0 940 540" role="img" aria-label="Component map: the CLI spawns your dev command with a require hook; inside Electron main the hook installs patches and starts the bridge, which serves the shell tab and per-window iframes over HTTP and WebSockets and proxies the Vite dev server.">
+  <defs>
+    <marker id="f3a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="fc"/></marker>
+    <marker id="f3w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="tw"/></marker>
+  </defs>
+  <!-- terminal column -->
+  <text class="h" x="20" y="24">TERMINAL</text>
+  <rect class="bx" x="20" y="40" width="180" height="70" rx="6"/>
+  <text class="b" x="34" y="62">electron2web CLI</text>
+  <text class="s" x="34" y="82">token · NODE_OPTIONS</text>
+  <text class="s" x="34" y="99">spawns your command</text>
+  <line class="ln" x1="110" y1="110" x2="110" y2="146" marker-end="url(#f3a)"/>
+  <rect class="bx" x="20" y="150" width="180" height="70" rx="6"/>
+  <text class="b" x="34" y="176">your dev command</text>
+  <text class="s" x="34" y="196">npm run dev</text>
+  <line class="ln" x1="200" y1="185" x2="228" y2="185" marker-end="url(#f3a)"/>
+  <line class="ln" x1="110" y1="220" x2="110" y2="356" marker-end="url(#f3a)"/>
+  <text class="s halo" x="118" y="292">starts</text>
+  <rect class="bx" x="20" y="360" width="180" height="80" rx="6"/>
+  <text class="b" x="34" y="386">Vite dev server</text>
+  <text class="s" x="34" y="406">localhost:5173</text>
+  <text class="s" x="34" y="426">proxied by bridge</text>
+
+  <!-- main column -->
+  <rect class="bm" x="230" y="30" width="290" height="492" rx="10"/>
+  <text class="h tm" x="246" y="54">ELECTRON MAIN PROCESS</text>
+  <rect class="bx" x="246" y="70" width="258" height="56" rx="6"/>
+  <text class="b" x="262" y="93">hook.cjs</text>
+  <text class="s" x="262" y="113">intercepts require('electron')</text>
+  <line class="ln" x1="375" y1="126" x2="375" y2="144" marker-end="url(#f3a)"/>
+  <text class="s halo" x="384" y="140">installs</text>
+  <rect class="bx" x="246" y="146" width="258" height="56" rx="6"/>
+  <text class="b" x="262" y="169">patches/ window · ipc · dialog</text>
+  <text class="s" x="262" y="189">BrowserWindow subclass, mirrors</text>
+  <line class="ln" x1="375" y1="202" x2="375" y2="220" marker-end="url(#f3a)"/>
+  <text class="s halo" x="384" y="216">patched exports</text>
+  <rect class="bx" x="246" y="222" width="258" height="56" rx="6"/>
+  <text class="b" x="262" y="245">your main code</text>
+  <text class="s" x="262" y="265">new BrowserWindow, ipcMain.handle</text>
+  <line class="ln" x1="375" y1="278" x2="375" y2="296" marker-end="url(#f3a)"/>
+  <text class="s halo" x="384" y="292">registerWindow · setTarget</text>
+  <rect class="bx" x="246" y="298" width="258" height="120" rx="6" style="stroke: var(--main); stroke-width: 2"/>
+  <text class="b" x="262" y="321">bridge-server.cjs</text>
+  <text class="s" x="262" y="341">HTTP + WS on 127.0.0.1:4400</text>
+  <text class="s" x="262" y="361">window state · IPC router</text>
+  <text class="s" x="262" y="381">auth · proxy · origin slots</text>
+  <text class="s" x="262" y="401">main → tab calls</text>
+  <line class="ln" x1="375" y1="418" x2="375" y2="436" marker-end="url(#f3a)"/>
+  <text class="s halo" x="384" y="432">getPreload · getRuntime</text>
+  <rect class="bx" x="246" y="438" width="258" height="70" rx="6"/>
+  <text class="b" x="262" y="462">bundler.cjs (esbuild)</text>
+  <text class="s" x="262" y="482">runtime.&lt;hash&gt;.js</text>
+  <text class="s" x="262" y="499">preload bundle, mtime cache</text>
+  <line class="ln" x1="246" y1="400" x2="204" y2="400" marker-end="url(#f3a)"/>
+
+  <!-- chrome column -->
+  <rect class="bw" x="640" y="30" width="280" height="492" rx="10"/>
+  <text class="h tw" x="656" y="54">CHROME</text>
+  <rect class="bx" x="656" y="70" width="248" height="330" rx="6"/>
+  <text class="b" x="672" y="93">shell tab · shell.js</text>
+  <text class="s" x="672" y="113">app.localhost:4400</text>
+  <rect class="bw" x="672" y="130" width="216" height="252" rx="6"/>
+  <text class="b" x="686" y="152">panel = iframe</text>
+  <text class="s" x="686" y="170">o1.app.localhost:4400</text>
+  <rect class="bx" x="688" y="182" width="184" height="26" rx="4"/><text x="780" y="200" text-anchor="middle">1 loader.js</text>
+  <rect class="bx" x="688" y="214" width="184" height="26" rx="4"/><text x="780" y="232" text-anchor="middle">2 boot.js (config)</text>
+  <rect class="bx" x="688" y="246" width="184" height="26" rx="4"/><text x="780" y="264" text-anchor="middle">3 runtime (shim)</text>
+  <rect class="bx" x="688" y="278" width="184" height="26" rx="4"/><text x="780" y="296" text-anchor="middle">4 preload bundle</text>
+  <rect class="bx" x="688" y="310" width="184" height="26" rx="4"/><text x="780" y="328" text-anchor="middle">5 your page scripts</text>
+  <text class="s" x="780" y="362" text-anchor="middle">run in this order</text>
+  <rect class="bx" x="656" y="418" width="248" height="88" rx="6"/>
+  <text class="b" x="672" y="442">agents and tests</text>
+  <text class="s" x="672" y="462">window.electron2web</text>
+  <text class="s" x="672" y="480">GET /__electron2web/state</text>
+  <text class="s" x="672" y="498">data-window-number</text>
+
+  <!-- bridge to chrome -->
+  <line class="ln lw" x1="506" y1="318" x2="652" y2="318" marker-start="url(#f3w)" marker-end="url(#f3w)"/>
+  <text class="s halo" x="588" y="311" text-anchor="middle">WS /shell · JSON</text>
+  <line class="ln lw hot" x1="506" y1="350" x2="668" y2="350" marker-start="url(#f3w)" marker-end="url(#f3w)"/>
+  <text class="s halo" x="588" y="343" text-anchor="middle">WS /ipc · msgpack</text>
+  <line class="ln lw" x1="668" y1="374" x2="506" y2="374" marker-end="url(#f3w)"/>
+  <text class="s halo" x="588" y="368" text-anchor="middle">HTTP GET pages</text>
+</svg>
+</div>
+<figcaption><b>The bridge is the hub.</b> It runs inside the Electron main process, so it can call your <code>ipcMain</code> handlers directly. Toward Chrome it is an HTTP server and two WebSocket servers. Toward your dev server it is a reverse proxy.</figcaption>
+</figure>
+
+<h3>File map</h3>
+<div class="tbl"><table>
+<thead><tr><th>File</th><th>Runs in</th><th>Job</th></tr></thead>
+<tbody>
+<tr><td class="m"><code>bin/cli.js</code></td><td>terminal (Node)</td><td>Parses flags, loads or creates the token in <code>~/.electron2web/token</code> (mode 0600), sets <code>NODE_OPTIONS</code> and the <code>ELECTRON2WEB_*</code> env vars, spawns your command, and kills the whole process tree on exit (<code>taskkill /T /F</code> on Windows).</td></tr>
+<tr><td class="m"><code>src/hook.cjs</code></td><td>every Node process</td><td>Exits early unless it's inside Electron. Wraps <code>Module._load</code>. On the first <code>require('electron')</code> in the main process it creates the bridge, applies the patches, and returns a proxy of Electron's exports.</td></tr>
+<tr><td class="m"><code>src/patches/window.cjs</code></td><td>main</td><td>The <code>BrowserWindow</code> subclass, the patched <code>webContents</code> instance methods, and <code>webContents.getFocusedWebContents</code>.</td></tr>
+<tr><td class="m"><code>src/patches/ipc.cjs</code></td><td>main</td><td>Mirrors <code>ipcMain.handle</code>, <code>handleOnce</code> and <code>removeHandler</code> into a map the bridge can read. Electron's own registry is private.</td></tr>
+<tr><td class="m"><code>src/patches/dialog.cjs</code></td><td>main</td><td>Drops the parent-window argument so native dialogs actually appear.</td></tr>
+<tr><td class="m"><code>src/bridge-server.cjs</code></td><td>main</td><td>Host classification, auth, origin slots, window state, IPC routing, main→tab calls, the dev-server proxy, file serving, and the public-host routing.</td></tr>
+<tr><td class="m"><code>src/bundler.cjs</code></td><td>main</td><td>Uses esbuild to build the browser runtime (once, hashed) and each preload (cached by file mtime). Source maps are served separately.</td></tr>
+<tr><td class="m"><code>src/codec.cjs</code></td><td>main + tab</td><td>The msgpackr <code>Packr</code> with structured-clone options. Both sides share it.</td></tr>
+<tr><td class="m"><code>src/client/runtime.js</code></td><td>tab (each iframe)</td><td>Provides <code>ipcRenderer</code>, <code>contextBridge</code>, <code>webFrame</code>, <code>webUtils</code> and the <code>process</code> shim. Runs the WebSocket client, reports lifecycle, title and focus, and runs main's calls.</td></tr>
+<tr><td class="m"><code>src/client/shell.js</code></td><td>tab (top level)</td><td>Draws panels, the taskbar or tab strip, drag and resize. Exposes <code>window.electron2web</code> for agents. Reports what the user does to main.</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- ============================================================ STARTUP -->
+<section>
+<h2 id="startup">Startup flow</h2>
+<p>From typing <code>electron2web -- npm run dev</code> to a visible panel in the tab.</p>
+
+<figure>
+<div class="scroll">
+<svg class="dg" viewBox="0 0 900 632" role="img" aria-label="Startup sequence across four lifelines: CLI, Electron main, bridge, and Chrome, sixteen numbered messages from spawning the command to the panel becoming visible.">
+  <defs>
+    <marker id="f4a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="fc"/></marker>
+    <marker id="f4w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="tw"/></marker>
+    <marker id="f4m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="tm"/></marker>
+  </defs>
+  <rect class="bx" x="20" y="16" width="160" height="40" rx="6"/><text class="b" x="100" y="41" text-anchor="middle">CLI (terminal)</text>
+  <rect class="bm" x="240" y="16" width="160" height="40" rx="6"/><text class="b" x="320" y="41" text-anchor="middle">Electron main</text>
+  <rect class="bm" x="480" y="16" width="160" height="40" rx="6"/><text class="b" x="560" y="41" text-anchor="middle">bridge (in main)</text>
+  <rect class="bw" x="720" y="16" width="160" height="40" rx="6"/><text class="b" x="800" y="41" text-anchor="middle">Chrome</text>
+  <line class="life" x1="100" y1="56" x2="100" y2="620"/>
+  <line class="life" x1="320" y1="56" x2="320" y2="620"/>
+  <line class="life" x1="560" y1="56" x2="560" y2="620"/>
+  <line class="life" x1="800" y1="56" x2="800" y2="620"/>
+
+  <line class="ln" x1="100" y1="90" x2="316" y2="90" marker-end="url(#f4a)"/><text class="sl halo" x="210" y="83" text-anchor="middle">1 spawn + NODE_OPTIONS</text>
+  <circle cx="320" cy="124" r="4" class="tm"/><text class="sl halo" x="330" y="128">2 require('electron') → patched</text>
+  <line class="ln lm" x1="320" y1="158" x2="556" y2="158" marker-end="url(#f4m)"/><text class="sl halo" x="440" y="151" text-anchor="middle">3 createBridge()</text>
+  <circle cx="560" cy="192" r="4" class="tm"/><text class="sl halo" x="570" y="196">4 listen 127.0.0.1:4400</text>
+  <line class="ln lm" x1="560" y1="226" x2="104" y2="226" marker-end="url(#f4m)"/><text class="sl halo" x="440" y="219" text-anchor="middle">5 print Open URL</text>
+  <line class="ln lm" x1="320" y1="260" x2="556" y2="260" marker-end="url(#f4m)"/><text class="sl halo" x="440" y="253" text-anchor="middle">6 new BrowserWindow → register</text>
+  <line class="ln lm" x1="320" y1="294" x2="556" y2="294" marker-end="url(#f4m)"/><text class="sl halo" x="440" y="287" text-anchor="middle">7 loadURL → setTarget (pending)</text>
+  <line class="ln lw" x1="800" y1="328" x2="564" y2="328" marker-end="url(#f4w)"/><text class="sl halo" x="680" y="321" text-anchor="middle">8 GET /auth?token → cookie</text>
+  <line class="ln lm" x1="560" y1="362" x2="796" y2="362" marker-end="url(#f4m)"/><text class="sl halo" x="680" y="355" text-anchor="middle">9 shell page · WS init</text>
+  <line class="ln lw" x1="800" y1="396" x2="564" y2="396" marker-end="url(#f4w)"/><text class="sl halo" x="680" y="389" text-anchor="middle">10 iframe o1: /auth → page</text>
+  <line class="ln lm" x1="560" y1="430" x2="796" y2="430" marker-end="url(#f4m)"/><text class="sl halo" x="680" y="423" text-anchor="middle">11 HTML + loader injected</text>
+  <line class="ln lw" x1="800" y1="464" x2="564" y2="464" marker-end="url(#f4w)"/><text class="sl halo" x="680" y="457" text-anchor="middle">12 WS /ipc?win=1 opens</text>
+  <line class="ln lw" x1="800" y1="498" x2="564" y2="498" marker-end="url(#f4w)"/><text class="sl halo" x="680" y="491" text-anchor="middle">13 lifecycle did-finish-load</text>
+  <line class="ln lm" x1="560" y1="532" x2="324" y2="532" marker-end="url(#f4m)"/><text class="sl halo" x="440" y="525" text-anchor="middle">14 ready-to-show · loadURL resolves</text>
+  <line class="ln lm" x1="320" y1="566" x2="556" y2="566" marker-end="url(#f4m)"/><text class="sl halo" x="440" y="559" text-anchor="middle">15 win.show() → setView</text>
+  <line class="ln lm" x1="560" y1="600" x2="796" y2="600" marker-end="url(#f4m)"/><text class="sl halo" x="680" y="593" text-anchor="middle">16 {type:'window'} visible</text>
+</svg>
+</div>
+<figcaption><b>Main never waits on Chrome during startup.</b> The window's <code>loadURL()</code> promise (step 7) stays pending until a tab actually loads the page (step 14). That matches Electron, where <code>loadURL</code> settles on <code>did-finish-load</code>.</figcaption>
+</figure>
+
+<ol class="steps">
+<li><div><strong>CLI.</strong> Parses flags (<code>--port</code>, <code>--layout</code>, <code>--native</code>, <code>--public-host</code>, <code>--open</code>, <code>--debug</code>, <code>--new-token</code>). Checks that <code>ws</code>, <code>msgpackr</code> and <code>esbuild</code> resolve. Loads the saved token or creates one: <code>randomBytes(24).toString('base64url')</code>, which is 192 bits. Then spawns the command with <code>shell: true</code>, <code>stdio: 'inherit'</code>, and <code>NODE_OPTIONS="… --require &lt;hook.cjs&gt;"</code>.</div></li>
+<li><div><strong>Hook in every Node process.</strong> npm, Vite and electron-vite all load the hook too. It returns at once unless <code>process.versions.electron</code> is set, and a <code>Symbol.for</code> guard stops a double install. It wraps <code>Module._load</code>. When the request is <code>'electron'</code> and <code>process.type === 'browser'</code> (checked lazily, because it may not be set yet when preloads run), it installs the bridge once.</div></li>
+<li><div><strong>install().</strong> Calls <code>createBridge()</code> with the port, token, layout and public host. Then it <code>delete</code>s <code>process.env.ELECTRON2WEB_TOKEN</code>, so child processes and crash reports never see it. It runs each patch's <code>install()</code>, then builds a new exports object of <em>getters</em> that return a patch's override or else the original lazy Electron getter. If anything throws, <code>safeInstall</code> logs the error and returns plain Electron, so the app still runs as a normal desktop app.</div></li>
+<li><div><strong>Bridge listens</strong> on <code>127.0.0.1:port</code>. On <code>EADDRINUSE</code> it retries 40 times at 250 ms, because electron-vite restarts Electron while the old process still holds the port. It starts bundling the runtime in the background.</div></li>
+<li><div><strong>Ready banner.</strong> Prints the Open URL (<code>http://app.localhost:4400/__electron2web/auth?token=…&amp;next=/</code>) and writes <code>~/.electron2web/session.json</code> plus <code>session-&lt;port&gt;.json</code> (0600) for scripts and agents. With <code>--open</code>, whichever process first deletes the marker file in the temp folder opens the browser, so restarts don't open new tabs.</div></li>
+<li><div><strong>new BrowserWindow({ webPreferences: { preload } }).</strong> The subclass calls <code>super({...options, show:false})</code> and registers the window with the bridge (bounds, initial view state, the per-window handler map). It starts bundling the preload right away, so the bundle is ready when the tab asks for it. The first window opens maximised in the desktop layout.</div></li>
+<li><div><strong>win.loadURL(url).</strong> Patched to <code>bridge.setTarget(id, url)</code>. This records the target, assigns an origin slot, bumps <code>nav</code> so the shell repoints the iframe, and returns a Promise that resolves on the tab's first load.</div></li>
+<li><div><strong>The user opens the link.</strong> <code>/auth</code> checks the token in constant time and sets <code>electron2web_token=…; HttpOnly; SameSite=Strict; Path=/</code>. It responds with an HTML page that runs <code>location.replace(next)</code>.</div></li>
+<li><div><strong>Shell.</strong> The page loads <code>shell.js</code>, which opens <code>WS /__electron2web/shell</code> and receives <code>init</code> with every window's description. It reports its viewport size, and auto-placed windows get refitted to it.</div></li>
+<li><div><strong>Iframe per window.</strong> The shell creates <code>&lt;iframe name="__ew:1"&gt;</code>. The first time it loads on a host it goes through <code>/auth?token…&amp;next=&lt;path&gt;</code>, because the cookie is host-only. Later loads go straight to the page.</div></li>
+<li><div><strong>Proxy + inject.</strong> The bridge fetches the page from Vite (or reads it from disk for <code>loadFile</code>). It adds <code>&lt;script src="/__electron2web/loader.js?slot=1"&gt;</code> right after <code>&lt;head&gt;</code> and strips the framing headers.</div></li>
+<li><div><strong>Loader → boot → runtime → preload.</strong> These run before any page script. The runtime connects <code>WS /__electron2web/ipc?win=1</code>.</div></li>
+<li><div><strong>Lifecycle.</strong> <code>DOMContentLoaded</code> sends <code>dom-ready</code>. <code>load</code> sends <code>did-finish-load</code>.</div></li>
+<li><div><strong>Electron events fire in main.</strong> On the first <code>did-finish-load</code> the bridge emits <code>ready-to-show</code> on the window, then <code>did-finish-load</code> on its webContents, and resolves the pending <code>loadURL</code> promises.</div></li>
+<li><div><strong>The app reacts as it would natively.</strong> A typical <code>win.once('ready-to-show', () =&gt; win.show())</code> calls the patched <code>show()</code>, which runs <code>setView({visible:true, focused:true})</code>.</div></li>
+<li><div><strong>Panel appears.</strong> <code>setView</code> fires Electron's <code>show</code> and <code>focus</code> events on the window and broadcasts the new view to the shell.</div></li>
+</ol>
+</section>
+
+<!-- ============================================================ PAGE LOAD -->
+<section>
+<h2 id="pageload">Page load, step by step</h2>
+<p>This is the clever part. It decides how your preload runs before your page, inside a cross-origin iframe, under the app's own CSP.</p>
+
+<h3>What the loader does</h3>
+<pre><code><span class="c">// bridge-server.cjs: loader(), stringified and served as /__electron2web/loader.js</span>
+<span class="k">const</span> fromName = /^__ew:(\d+)$/.exec(window.name)?.[1];      <span class="c">// the shell names each iframe</span>
+<span class="k">if</span> (!fromName &amp;&amp; window.parent !== window
+    &amp;&amp; window.parent.location.host === location.host) <span class="k">return</span>; <span class="c">// same-origin subframe: Electron runs preloads in the main frame only</span>
+<span class="k">const</span> fromQuery = <span class="k">new</span> URLSearchParams(location.search).get(<span class="w">'__ew_win'</span>);
+<span class="k">const</span> id = [fromQuery, fromName].map(Number).find(n =&gt; ids.includes(n)) ?? ids[0];
+window.name = <span class="w">`__ew:${id}`</span>;                                    <span class="c">// survives navigations in this frame</span>
+document.write(<span class="w">`&lt;script src="/__electron2web/boot.js?win=${id}"&gt;&lt;/script&gt;
+                &lt;script src="/__electron2web/runtime.&lt;hash&gt;.js"&gt;&lt;/script&gt;
+                &lt;script src="/__electron2web/preload.js?win=${id}"&gt;&lt;/script&gt;`</span>);</code></pre>
+
+<div class="why">
+  <div><h4>Why <code>document.write</code>?</h4><p>Scripts written during parsing are parser-blocking and run in order, before anything later in the document. That's how the preload runs before the page's own scripts, just like a real preload. A dynamically created <code>&lt;script&gt;</code> would be async and lose that race.</p></div>
+  <div><h4>Why external <code>src</code> instead of inline code?</h4><p>Apps usually ship a CSP like <code>script-src 'self'</code>, which blocks inline scripts and <code>eval</code>. Same-origin external scripts are allowed. For the same reason the runtime uses <code>msgpackr/index-no-eval</code>.</p></div>
+  <div><h4>How does a frame know which window it is?</h4><p>One origin can host several windows: two windows loading the same dev server share slot <code>o1</code>. The shell names each iframe <code>__ew:&lt;id&gt;</code>. A plain tab can use <code>?__ew_win=&lt;id&gt;</code>, and an explicit query beats a stale <code>window.name</code>. The id must belong to this slot (the <code>ids</code> list), and the bridge checks that again on every endpoint.</p></div>
+</div>
+
+<h3>What <code>boot.js</code> provides</h3>
+<pre><code>globalThis.__ELECTRON2WEB__ = {
+  winId: 1, base: <span class="w">''</span>,
+  contextIsolated: <span class="k">true</span>,   <span class="c">// from webPreferences</span>
+  sandboxed: <span class="k">true</span>,
+  platform: <span class="w">'win32'</span>,
+  versions: { node, chrome, electron, v8 }  <span class="c">// the real main-process versions</span>
+};</code></pre>
+<p>The runtime builds <code>process.platform</code>, <code>process.versions</code> and <code>process.contextIsolated</code> from this, so preload code that branches on them behaves as it would in Electron.</p>
+
+<h3>Lifecycle mapping: tab event to Electron event</h3>
+<div class="tbl"><table>
+<thead><tr><th>In the tab</th><th>Message</th><th>What main sees</th></tr></thead>
+<tbody>
+<tr><td><code>DOMContentLoaded</code></td><td><code>lifecycle dom-ready</code></td><td><code>webContents</code> emits <code>dom-ready</code></td></tr>
+<tr><td><code>window.onload</code></td><td><code>lifecycle did-finish-load</code></td><td>First time only: window <code>ready-to-show</code>. Every time: <code>did-finish-load</code>, and pending <code>loadURL</code>/<code>loadFile</code> promises resolve</td></tr>
+<tr><td><code>document.title</code> changes (MutationObserver)</td><td><code>title</code></td><td><code>page-title-updated</code> on webContents and window. If no listener calls <code>preventDefault()</code>, the panel title updates</td></tr>
+<tr><td><code>focus</code> or a <code>pointerdown</code> in the page</td><td><code>focus</code></td><td><code>setView({focused:true})</code>, which fires <code>focus</code> and changes <code>getFocusedWindow()</code></td></tr>
+<tr><td>panel drag or resize ends</td><td>shell <code>panel {bounds}</code></td><td><code>move</code>/<code>moved</code>, <code>resize</code>/<code>resized</code></td></tr>
+<tr><td>panel × clicked</td><td>shell <code>close</code></td><td>real <code>win.close()</code> → <code>close</code> (cancellable) → <code>closed</code> → the bridge drops the window, closes its sockets, and the panel goes away</td></tr>
+</tbody></table></div>
+<p>Why does the page report focus itself? A click inside a cross-origin iframe never reaches the shell's DOM. The window <code>focus</code> event also doesn't fire while the browser itself lacks OS focus. So the runtime reports both <code>focus</code> and <code>pointerdown</code>.</p>
+</section>
+
+<!-- ============================================================ IPC -->
+<section>
+<h2 id="ipc">IPC over WebSocket</h2>
+
+<figure>
+<div class="scroll">
+<svg class="dg" viewBox="0 0 960 320" role="img" aria-label="invoke round trip: the page calls the preload, the runtime shim sends an invoke frame over the WebSocket, the bridge looks up the handler and runs it, and a result frame resolves the pending promise.">
+  <defs>
+    <marker id="f5a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="fc"/></marker>
+    <marker id="f5w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="tw"/></marker>
+    <marker id="f5m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="tm"/></marker>
+  </defs>
+  <rect class="lane-w" x="10" y="44" width="940" height="96" rx="8"/>
+  <text class="h tw" x="20" y="61">CHROME TAB · o1.app.localhost</text>
+  <rect class="lane-m" x="10" y="200" width="940" height="100" rx="8"/>
+  <text class="h tm" x="20" y="218">ELECTRON MAIN</text>
+  <text class="s" x="20" y="252">window handlers first</text>
+  <text class="s" x="20" y="268">(webContents.ipc.handle),</text>
+  <text class="s" x="20" y="284">then ipcMain.handle</text>
+
+  <rect class="bx" x="20" y="70" width="170" height="58" rx="6"/><text class="b" x="105" y="94" text-anchor="middle">your page</text><text class="s" x="105" y="113" text-anchor="middle">await api.listDir()</text>
+  <rect class="bx" x="210" y="70" width="210" height="58" rx="6"/><text class="b" x="315" y="94" text-anchor="middle">preload bundle</text><text class="s" x="315" y="113" text-anchor="middle">ipcRenderer.invoke('fs:list')</text>
+  <rect class="bx" x="440" y="70" width="200" height="58" rx="6"/><text class="b" x="540" y="94" text-anchor="middle">runtime shim</text><text class="s" x="540" y="113" text-anchor="middle">pending.set(id) · pack</text>
+  <rect class="bx" x="680" y="70" width="200" height="58" rx="6"/><text class="b" x="780" y="94" text-anchor="middle">runtime shim</text><text class="s" x="780" y="113" text-anchor="middle">pending.get(id).resolve</text>
+  <line class="ln" x1="190" y1="99" x2="206" y2="99" marker-end="url(#f5a)"/>
+  <line class="ln" x1="420" y1="99" x2="436" y2="99" marker-end="url(#f5a)"/>
+
+  <rect class="bx" x="440" y="226" width="200" height="58" rx="6"/><text class="b" x="540" y="250" text-anchor="middle">attachSocket</text><text class="s" x="540" y="269" text-anchor="middle">unpack · type 'invoke'</text>
+  <rect class="bx" x="680" y="226" width="200" height="58" rx="6"/><text class="b" x="780" y="250" text-anchor="middle">handleInvoke</text><text class="s" x="780" y="269" text-anchor="middle">handler(event, ...args)</text>
+  <line class="ln" x1="640" y1="255" x2="676" y2="255" marker-end="url(#f5a)"/>
+
+  <line class="ln lw hot" x1="540" y1="128" x2="540" y2="222" marker-end="url(#f5w)"/>
+  <text class="s halo" x="548" y="164">invoke frame</text>
+  <text class="s halo" x="548" y="180">{ id, channel, args }</text>
+  <line class="ln lm hot" x1="780" y1="226" x2="780" y2="132" marker-end="url(#f5m)"/>
+  <text class="s halo" x="788" y="164">result frame</text>
+  <text class="s halo" x="788" y="180">{ id, value | error }</text>
+
+  <polyline class="ln" points="780,70 780,30 105,30 105,66" marker-end="url(#f5a)"/>
+  <text class="sl halo" x="440" y="24" text-anchor="middle">promise resolves, await returns the value</text>
+</svg>
+</div>
+<figcaption><b>The <code>id</code> is the correlation key.</b> The runtime keeps a <code>pending</code> map from id to its resolve and reject callbacks. If the socket closes, every pending invoke rejects with "lost connection to the Electron main process".</figcaption>
+</figure>
+
+<h3>The details that make it faithful</h3>
+<ul>
+<li><strong>Handler lookup.</strong> Electron keeps <code>ipcMain.handle</code> registrations in a private map, so <code>patches/ipc.cjs</code> wraps <code>handle</code>, <code>handleOnce</code> and <code>removeHandler</code> to mirror them into <code>bridge.globalHandlers</code>. It still calls the original, so helper windows that stay native keep working. Per-window <code>webContents.ipc.handle</code> is mirrored the same way into <code>state.handlers</code>, which is checked first, just as Electron does.</li>
+<li><strong>The event object.</strong> <code>makeEvent()</code> sets <code>sender</code> to the <em>real</em> hidden <code>webContents</code>, so <code>BrowserWindow.fromWebContents(event.sender)</code> works. <code>event.reply</code> and <code>senderFrame.send</code> map to <code>push</code>. <code>senderFrame.url</code> and <code>origin</code> come from the target URL.</li>
+<li><strong>Error shape.</strong> When a handler throws, the bridge serialises <code>{name, message, stack}</code>. The runtime rejects with <code>Error invoking remote method 'ch': Error: msg</code>, the same text Electron produces.</li>
+<li><strong>Unserialisable replies.</strong> If <code>pack()</code> throws, the reply becomes "An object could not be cloned.", matching Electron's message.</li>
+<li><strong>send.</strong> <code>emitIpc</code> calls <code>webContents.ipc.emit</code> first and then <code>ipcMain.emit</code>. That's Electron's own delivery order.</li>
+<li><strong>webContents.send.</strong> Patched per instance to <code>bridge.push(id, channel, args)</code>. It goes to <em>every</em> socket of that window, since several tabs can show the same window.</li>
+<li><strong>Closed windows.</strong> Once a window is gone, an <code>invoke</code> from its page is rejected with "The window was closed" and other messages are dropped. They never touch a destroyed <code>webContents</code>.</li>
+</ul>
+
+<h3>sendSync: blocking in a browser</h3>
+<p>A WebSocket can't block. The only main-thread primitive in a browser that can still block is a <strong>synchronous XMLHttpRequest</strong>. It's deprecated but still allowed.</p>
+<pre><code>xhr.open(<span class="w">'POST'</span>, <span class="w">`/__electron2web/sync?win=${winId}`</span>, <span class="k">false</span>);   <span class="c">// false = synchronous</span>
+xhr.send(pack({ channel, args }));
+<span class="k">return</span> unpack(base64decode(xhr.responseText)).value;          <span class="c">// event.returnValue</span></code></pre>
+<p>On the server, <code>handleSync</code> unpacks the body (capped at 64 MB) and emits the message with an event object. Your <code>ipcMain.on</code> handler sets <code>event.returnValue</code>, and the bridge replies with it as base64. The request must be a <code>POST</code> with a same-origin <code>Origin</code> header, which blocks CSRF.</p>
+
+<h3>executeJavaScript: main → page, under CSP</h3>
+<ol class="steps">
+<li><div><code>bridge.executeJavaScript(id, code)</code> creates a random 12-byte key. It tests <code>new Function('return (code)')</code>: if that parses, the code is an expression and its value is returned; if not, the code runs as statements.</div></li>
+<li><div>It stores the wrapper <code>__electron2webExec(key, async () =&gt; { … })</code> under that key and sends <code>call {op:'executeJavaScript', key}</code> to the window.</div></li>
+<li><div>The runtime adds <code>&lt;script src="/__electron2web/exec?win=1&amp;key=…"&gt;</code>. That's same-origin, so CSP allows it. The script hands its function back through <code>__electron2webExec</code>, the runtime runs it and replies <code>call-result</code>.</div></li>
+<li><div>If the script loads but never calls back, the code had a syntax error, and the call rejects. The key is deleted in a <code>finally</code>, so each script can be fetched only while its call is in flight.</div></li>
+</ol>
+<p>The general mechanism is <code>bridge.call(target, op, payload)</code>. Calls queue until a socket for the target is open, get redelivered when a new socket connects, and reject with <code>code: 'ETIMEDOUT'</code> after 60 s, so callers can fall back to native behaviour. <code>settleCall</code> accepts an answer only from the socket that belongs to the call's target.</p>
+</section>
+
+<!-- ============================================================ STATE -->
+<section>
+<h2 id="state">Window state mirroring</h2>
+<p>The real windows are hidden, so their own getters would lie: <code>isVisible()</code> would always be false and <code>getFocusedWindow()</code> would be null. Many apps rely on those to place dialogs and menus. The fix is a model held in the bridge that both sides read and write.</p>
+
+<figure>
+<div class="scroll">
+<svg class="dg" viewBox="0 0 880 320" role="img" aria-label="Window state mirroring: app code calls setters and getters against state.view in the bridge, which emits Electron events back to the app and broadcasts to the shell panel; the shell reports user changes back.">
+  <defs>
+    <marker id="f6m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="tm"/></marker>
+    <marker id="f6w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="tw"/></marker>
+    <marker id="f6a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="fc"/></marker>
+  </defs>
+  <rect class="bm" x="20" y="50" width="200" height="160" rx="8"/>
+  <text class="h tm" x="36" y="76">YOUR MAIN CODE</text>
+  <text x="36" y="106">win.maximize()</text>
+  <text x="36" y="130">win.getBounds()</text>
+  <text x="36" y="154">win.on('resize')</text>
+  <text x="36" y="178">getFocusedWindow()</text>
+
+  <rect class="bm" x="340" y="50" width="200" height="160" rx="8" style="stroke-width: 2.4"/>
+  <text class="h tm" x="356" y="76">state.view</text>
+  <text x="356" y="106">visible · focused</text>
+  <text x="356" y="130">minimized</text>
+  <text x="356" y="154">maximized · fullscreen</text>
+  <text x="356" y="178">bounds · title</text>
+  <text class="s" x="356" y="200">one per window, in main</text>
+
+  <rect class="bw" x="660" y="50" width="200" height="160" rx="8"/>
+  <text class="h tw" x="676" y="76">SHELL PANEL</text>
+  <text x="676" y="106">drag title bar</text>
+  <text x="676" y="130">resize grip</text>
+  <text x="676" y="154">– □ × buttons</text>
+  <text x="676" y="178">click inside page</text>
+
+  <line class="ln lm" x1="220" y1="100" x2="336" y2="100" marker-end="url(#f6m)"/><text class="s halo" x="278" y="93" text-anchor="middle">setter → setView</text>
+  <line class="ln lm" x1="340" y1="140" x2="224" y2="140" marker-end="url(#f6m)"/><text class="s halo" x="282" y="133" text-anchor="middle">getter reads</text>
+  <line class="ln lm" x1="340" y1="180" x2="224" y2="180" marker-end="url(#f6m)"/><text class="s halo" x="282" y="173" text-anchor="middle">emits events</text>
+
+  <line class="ln lm" x1="540" y1="100" x2="656" y2="100" marker-end="url(#f6m)"/><text class="s halo" x="598" y="93" text-anchor="middle">{type:'window'}</text>
+  <line class="ln lw" x1="660" y1="140" x2="544" y2="140" marker-end="url(#f6w)"/><text class="s halo" x="602" y="133" text-anchor="middle">{type:'panel'}</text>
+  <line class="ln lw" x1="660" y1="180" x2="544" y2="180" marker-end="url(#f6w)"/><text class="s halo" x="602" y="173" text-anchor="middle">focus · close</text>
+
+  <rect class="bx dash" x="20" y="252" width="200" height="56" rx="6"/>
+  <text class="b" x="36" y="276">real BrowserWindow</text>
+  <text class="s" x="36" y="294">show:false, never loads</text>
+  <line class="ln dash" x1="120" y1="210" x2="120" y2="248" marker-end="url(#f6a)"/>
+  <text class="s halo" x="128" y="234">super(...)</text>
+
+  <text class="s" x="440" y="262" text-anchor="middle">the tab may change only: focused, minimized,</text>
+  <text class="s" x="440" y="280" text-anchor="middle">maximized, fullscreen, bounds (PANEL_FIELDS)</text>
+  <text class="s" x="440" y="298" text-anchor="middle">visibility is always main's decision</text>
+</svg>
+</div>
+<figcaption><b><code>setView()</code> is the single write path.</b> It diffs before and after, fires the matching Electron events (<code>show/hide</code>, <code>focus/blur</code>, <code>minimize/restore</code>, <code>maximize/unmaximize</code>, <code>enter/leave-full-screen</code>, <code>resize/resized</code>, <code>move/moved</code>), and broadcasts to the shell. The app and the user both go through it.</figcaption>
+</figure>
+
+<ul>
+<li><strong>Focus is exclusive.</strong> Focusing one window unfocuses the previous one. <code>focusHistory</code> is a most-recently-used list. When the focused window hides, minimises or closes, <code>refocus()</code> gives focus to the last window that is still visible and not minimised, the way an OS window manager does.</li>
+<li><strong>Electron's rules, copied.</strong> <code>maximize()</code> also shows a hidden window without focusing it. Hiding or minimising also clears focus. Content bounds equal window bounds, because a panel has no separate OS frame.</li>
+<li><strong>Auto-placement.</strong> Windows without explicit <code>x</code>/<code>y</code> are centred. When the shell reports its real viewport size, they shrink to fit and re-centre, like Electron on a small screen.</li>
+<li><strong>Badge numbers.</strong> Agents address windows by the lowest free number. <code>BrowserWindow.id</code> never repeats, which makes it awkward for an agent to use.</li>
+<li><strong>Modal children.</strong> <code>modal</code> + <code>parent</code> draws a blocker over the parent, and the child is raised whenever the parent is.</li>
+</ul>
+</section>
+
+<!-- ============================================================ ORIGINS -->
+<section>
+<h2 id="origins">Origins, slots, and the cookie trick</h2>
+<p>In Electron, two windows on the same origin share <code>localStorage</code> and cookies, and windows on different origins don't. To reproduce that in one tab, every distinct page origin gets its own browser origin. Chrome resolves <code>*.localhost</code> to loopback with no DNS involved, so subdomains cost nothing.</p>
+
+<figure>
+<div class="scroll">
+<svg class="dg" viewBox="0 0 880 300" role="img" aria-label="Origins: the shell at app.localhost hosts iframes on o1 and o2 subdomains, one per page origin; all share the site app.localhost so the strict cookie is sent, while storage stays separate.">
+  <defs>
+    <marker id="f7a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="fc"/></marker>
+  </defs>
+  <rect class="bw" x="20" y="20" width="520" height="262" rx="10"/>
+  <text class="b" x="36" y="46">shell · http://app.localhost:4400</text>
+  <rect class="bx" x="40" y="64" width="230" height="140" rx="6"/>
+  <text class="b" x="56" y="88">panel 1 (iframe)</text>
+  <text class="tw" x="56" y="110">o1.app.localhost:4400</text>
+  <text class="s" x="56" y="134">proxies localhost:5173</text>
+  <text class="s" x="56" y="156">own localStorage</text>
+  <text class="s" x="56" y="178">window 1 + window 3</text>
+  <rect class="bx" x="290" y="64" width="230" height="140" rx="6"/>
+  <text class="b" x="306" y="88">panel 2 (iframe)</text>
+  <text class="tw" x="306" y="110">o2.app.localhost:4400</text>
+  <text class="s" x="306" y="134">serves dist/renderer/</text>
+  <text class="s" x="306" y="156">own localStorage</text>
+  <text class="s" x="306" y="178">window 2 (loadFile)</text>
+  <text class="s" x="280" y="238" text-anchor="middle">all three share the site "app.localhost",</text>
+  <text class="s" x="280" y="256" text-anchor="middle">so the SameSite=Strict cookie is sent to the iframes</text>
+
+  <text class="h" x="580" y="46">slotFor(target)</text>
+  <text x="580" y="80">http://localhost:5173</text>
+  <line class="ln" x1="590" y1="88" x2="590" y2="104" marker-end="url(#f7a)"/>
+  <text class="tw" x="604" y="102">o1 (one per origin)</text>
+  <text x="580" y="138">file:///app/dist/renderer/</text>
+  <line class="ln" x1="590" y1="146" x2="590" y2="162" marker-end="url(#f7a)"/>
+  <text class="tw" x="604" y="160">o2 (one per folder)</text>
+  <text x="580" y="196">another window, :5173</text>
+  <line class="ln" x1="590" y1="204" x2="590" y2="220" marker-end="url(#f7a)"/>
+  <text class="tw" x="604" y="218">reuses o1, shares storage</text>
+</svg>
+</div>
+<figcaption><b>Origin ≠ site.</b> An origin is scheme + host + port, and it isolates storage and the DOM. A site is scheme + registrable domain. Every <code>*.app.localhost:4400</code> host is the same site but a different origin, which gives cookie delivery without shared storage.</figcaption>
+</figure>
+
+<h3>Why each piece is the way it is</h3>
+<div class="why">
+  <div><h4>Why not just use <code>127.0.0.1:4400</code>?</h4><p>Cookies ignore ports. A cookie set on <code>localhost</code> would go to every local dev server on any port, so a token cookie there would leak to them. Old <code>127.0.0.1</code>/<code>localhost</code> URLs therefore get <em>no</em> cookie and are redirected to <code>app.localhost</code>.</p><p class="src">bridge-server.cjs · /auth branch, legacy hosts</p></div>
+  <div><h4>Why does <code>SameSite=Strict</code> still work inside iframes?</h4><p>Strict cookies go only on same-site requests. The shell at <code>app.localhost</code> embedding <code>o1.app.localhost</code> is same-site, so the cookie is sent. The roadmap notes the dead end it replaced: a <code>127.0.0.1</code> shell with <code>w1.localhost</code> iframes is cross-site, and Chrome withholds the cookie.</p></div>
+  <div><h4>Why does every iframe go through <code>/auth</code> first?</h4><p>The cookie has no <code>Domain</code> attribute, so it is <em>host-only</em>. Each <code>o&lt;n&gt;</code> host needs its own copy. The shell embeds the token, routes the first load on each host through <code>/auth?token&amp;next=path</code>, and remembers which hosts are authorised.</p></div>
+  <div><h4>Why return HTML with <code>location.replace</code> instead of a 302?</h4><p>When <code>/auth</code> was reached from another site (for example from the <code>127.0.0.1</code> redirect), a 302 keeps the navigation cross-site, and the browser would hold back the brand-new Strict cookie on the next request. A page on the target origin that navigates itself makes the next request same-site.</p></div>
+  <div><h4>How do paths map for <code>loadFile</code>?</h4><p>The slot root is the file's folder. <code>pathFor()</code> turns the file into a path relative to that root, URL-encodes each segment, and keeps search and hash. <code>serveFile</code> resolves it and refuses anything outside the root.</p></div>
+</div>
+
+<h3>Navigation inside a window</h3>
+<p><code>setTarget()</code> compares slots. If the new URL is on the <strong>same origin</strong> and a socket is connected, main sends <code>navigate {path}</code> and the page calls <code>location.assign</code> on itself. If the <strong>origin changed</strong>, <code>nav</code> is bumped and the shell repoints the iframe's <code>src</code> at the other <code>o&lt;n&gt;</code> host.</p>
+</section>
+
+<!-- ============================================================ BUNDLING -->
+<section>
+<h2 id="bundling">Preload bundling</h2>
+<p>Your preload was written for Electron's renderer: it imports <code>electron</code> and may touch <code>process</code>. esbuild re-bundles it into a browser IIFE with a plugin that rewrites what doesn't exist in a browser.</p>
+<div class="tbl"><table>
+<thead><tr><th>In your preload</th><th>Becomes</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td><code>import … from 'electron'</code> (also <code>electron/renderer</code>, <code>electron/common</code>)</td><td><code>module.exports = globalThis.__electronShim</code></td><td>The runtime already defined the shim: <code>ipcRenderer</code>, <code>contextBridge</code>, <code>webFrame</code>, <code>webUtils</code></td></tr>
+<tr><td><code>require('fs')</code>, <code>node:path</code>, any Node built-in</td><td>a Proxy that warns once and throws on use</td><td>Fails loudly instead of silently. The roadmap's "Node RPC" would proxy them to main</td></tr>
+<tr><td><code>process</code></td><td><code>globalThis.__electronShim.process</code> (via <code>define</code>)</td><td>Scoped to the preload, so the page doesn't see a fake Node environment</td></tr>
+<tr><td><code>global</code></td><td><code>globalThis</code></td><td>Common Node idiom</td></tr>
+</tbody></table></div>
+<ul>
+<li><strong>Built early, cached by mtime.</strong> The build starts at <code>new BrowserWindow</code>. A cached result is reused until the mtime of any input file changes (the inputs come from esbuild's metafile). Concurrent requests share the same in-flight build.</li>
+<li><strong>HTTP caching.</strong> <code>preload.js</code> is served with an ETag of its content hash, so a reload gets a 304. <code>runtime.&lt;hash&gt;.js</code> never changes while the bridge runs, so it's served <code>immutable</code> with a one-year max-age.</li>
+<li><strong>Source maps</strong> are stored separately and linked by <code>//# sourceMappingURL=/__electron2web/map/&lt;hash&gt;.js.map</code>. DevTools fetches them only when it's open.</li>
+<li><strong>Build failure</strong> becomes a script that <code>console.error</code>s the esbuild message, so the tab shows why instead of hanging.</li>
+<li><strong>Target</strong> is <code>chrome110</code>, format <code>iife</code>, platform <code>browser</code>.</li>
+</ul>
+</section>
+
+<!-- ============================================================ CODEC -->
+<section>
+<h2 id="codec">Encoding: msgpack tuned to act like structured clone</h2>
+<pre><code><span class="k">new</span> Packr({
+  structuredClone: <span class="k">true</span>,     <span class="c">// Set, Date, Error, RegExp, cycles, undefined</span>
+  useRecords: <span class="k">true</span>,          <span class="c">// repeated object shapes become compact records</span>
+  mapsAsObjects: <span class="k">false</span>,      <span class="c">// msgpack maps decode as real Map</span>
+  useBigIntExtension: <span class="k">true</span>,  <span class="c">// BigInt survives</span>
+});
+<span class="k">const</span> pack = v =&gt; <span class="k">new</span> Uint8Array(packr.pack(v));  <span class="c">// copy: msgpackr reuses its buffer</span></code></pre>
+<ul>
+<li><strong>Why not JSON?</strong> JSON loses <code>Date</code>, <code>Map</code>, <code>Set</code>, <code>BigInt</code>, <code>undefined</code>, binary data and cycles, and Electron IPC carries all of them. A Node <code>Buffer</code> arrives as a <code>Uint8Array</code>, as it does in a real renderer.</li>
+<li><strong>Why copy?</strong> msgpackr reuses its output buffer. A frame queued in the <code>outbox</code> before the socket opens would get overwritten by the next <code>pack()</code>.</li>
+<li><strong>Why <code>index-no-eval</code> in the browser?</strong> The default build compiles record readers with <code>new Function</code>, which a CSP blocks. Its eval probe runs before the page's CSP <code>&lt;meta&gt;</code> is parsed, so it can't detect the block on its own.</li>
+<li><strong>The shell channel is JSON.</strong> It carries only small window descriptions, so readability wins there.</li>
+</ul>
+</section>
+
+<!-- ============================================================ SECURITY -->
+<section>
+<h2 id="security">Security model</h2>
+<div class="callout warn"><p><strong>The asset:</strong> the bridge is a remote control for a process with full filesystem, shell and network access. Any page that can open the IPC socket can call every <code>ipcMain</code> handler the app registered. The threat model asks one question: who besides the link holder could reach that socket?</p></div>
+
+<figure>
+<div class="scroll">
+<svg class="dg" viewBox="0 0 900 236" role="img" aria-label="Six security gates every request passes in order: loopback bind, Host allowlist, token to cookie, cookie check, Origin check, window-in-slot check; each names the attacker it stops.">
+  <defs>
+    <marker id="f8a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="fc"/></marker>
+  </defs>
+  <text class="s" x="20" y="28">every HTTP request and WebSocket upgrade, left to right</text>
+  <rect class="bm" x="20" y="50" width="128" height="80" rx="8"/><text class="b" x="84" y="84" text-anchor="middle">bind</text><text class="s" x="84" y="104" text-anchor="middle">127.0.0.1 only</text>
+  <rect class="bm" x="166" y="50" width="128" height="80" rx="8"/><text class="b" x="230" y="84" text-anchor="middle">Host</text><text class="s" x="230" y="104" text-anchor="middle">allowlist</text>
+  <rect class="bm" x="312" y="50" width="128" height="80" rx="8"/><text class="b" x="376" y="84" text-anchor="middle">/auth</text><text class="s" x="376" y="104" text-anchor="middle">token → cookie</text>
+  <rect class="bm" x="458" y="50" width="128" height="80" rx="8"/><text class="b" x="522" y="84" text-anchor="middle">cookie</text><text class="s" x="522" y="104" text-anchor="middle">timingSafeEqual</text>
+  <rect class="bm" x="604" y="50" width="128" height="80" rx="8"/><text class="b" x="668" y="84" text-anchor="middle">Origin</text><text class="s" x="668" y="104" text-anchor="middle">WS + POST /sync</text>
+  <rect class="bm" x="750" y="50" width="128" height="80" rx="8"/><text class="b" x="814" y="84" text-anchor="middle">window ∈ slot</text><text class="s" x="814" y="104" text-anchor="middle">windowAllowed()</text>
+  <line class="ln" x1="148" y1="90" x2="162" y2="90" marker-end="url(#f8a)"/>
+  <line class="ln" x1="294" y1="90" x2="308" y2="90" marker-end="url(#f8a)"/>
+  <line class="ln" x1="440" y1="90" x2="454" y2="90" marker-end="url(#f8a)"/>
+  <line class="ln" x1="586" y1="90" x2="600" y2="90" marker-end="url(#f8a)"/>
+  <line class="ln" x1="732" y1="90" x2="746" y2="90" marker-end="url(#f8a)"/>
+  <text class="s" x="20" y="160">stops</text>
+  <text class="td" x="84" y="186" text-anchor="middle">other machines</text>
+  <text class="td" x="230" y="186" text-anchor="middle">DNS rebinding</text>
+  <text class="td" x="376" y="186" text-anchor="middle">visitors</text>
+  <text class="td" x="376" y="204" text-anchor="middle">without the link</text>
+  <text class="td" x="522" y="186" text-anchor="middle">other sites,</text>
+  <text class="td" x="522" y="204" text-anchor="middle">no-cookie tabs</text>
+  <text class="td" x="668" y="186" text-anchor="middle">cross-site WS</text>
+  <text class="td" x="668" y="204" text-anchor="middle">hijack, CSRF</text>
+  <text class="td" x="814" y="186" text-anchor="middle">o1 page driving</text>
+  <text class="td" x="814" y="204" text-anchor="middle">an o2 window</text>
+</svg>
+</div>
+<figcaption><b>Defence in depth.</b> No single gate carries the whole load. The Origin check matters most for WebSockets: browsers apply no CORS to them and <em>do</em> attach cookies, so without it any site could open the socket from a victim's browser.</figcaption>
+</figure>
+
+<h3>Threats and defences</h3>
+<div class="tbl"><table>
+<thead><tr><th>Threat</th><th>Attack</th><th>Defence</th></tr></thead>
+<tbody>
+<tr><td>Network attacker</td><td>Connects to port 4400 from another machine</td><td><code>server.listen(port, '127.0.0.1')</code>. Remote access exists only through an explicit <code>--public-host</code> tunnel.</td></tr>
+<tr><td>DNS rebinding</td><td><code>evil.com</code> re-resolves to 127.0.0.1, so its page becomes "same-origin" with the bridge</td><td><code>classifyHost()</code>: the <code>Host</code> must be <code>app.localhost:port</code>, a <em>known</em> <code>o&lt;n&gt;</code> slot, a legacy loopback host, or the configured public host. Anything else gets 403.</td></tr>
+<tr><td>Malicious website in another tab</td><td><code>fetch</code> or WS to <code>app.localhost:4400</code></td><td>Cross-site, so the Strict cookie isn't sent → 401. The bridge never sends CORS headers, so responses stay unreadable. The WS needs a matching <code>Origin</code>.</td></tr>
+<tr><td>Cross-Site WebSocket Hijacking</td><td>A WS from another origin that rides the cookie</td><td><code>sameOrigin(req, host)</code> on every upgrade: <code>Origin</code> must equal <code>http://&lt;Host&gt;</code> (or the public origin).</td></tr>
+<tr><td>CSRF on <code>sendSync</code></td><td>A form POST from another site</td><td>POST only, plus an exact <code>Origin</code> match.</td></tr>
+<tr><td>Token in the Referer</td><td><code>/auth?token=…</code> leaks into <code>document.referrer</code>, analytics, or upstream servers</td><td><code>Referrer-Policy: no-referrer</code> on every bridge response. Upstream Referers that point at <code>/__electron2web</code> are dropped.</td></tr>
+<tr><td>Token in the environment</td><td>Child processes or crash reports capture the env</td><td><code>delete process.env.ELECTRON2WEB_TOKEN</code> right after the bridge is created.</td></tr>
+<tr><td>Cookie leaks to other local servers</td><td>Port-blind cookies on <code>localhost</code></td><td>No cookie is ever set on <code>127.0.0.1</code>/<code>localhost</code>. Cookies are host-only on <code>*.app.localhost</code>. <code>stripCookie</code> removes the auth cookie before proxying to the dev server.</td></tr>
+<tr><td>Token readable by app code</td><td>App scripts read token-bearing links</td><td>The control page (with auth links) is never served on slot origins. The shell (which embeds the token) is served only on the shell origin, to a cookie holder. The same-origin policy keeps <code>o&lt;n&gt;</code> scripts out of the shell's DOM. In public mode the shell gets <code>token: null</code>.</td></tr>
+<tr><td>Open redirect</td><td><code>/auth?next=//evil.com</code> or <code>/\t/evil.com</code></td><td><code>safeNext()</code> parses against a dummy base and accepts only a result on that same base.</td></tr>
+<tr><td>Path traversal</td><td><code>GET /../../secret</code> on a <code>loadFile</code> slot</td><td><code>path.resolve</code>, then require <code>file === root || file.startsWith(root + sep)</code>.</td></tr>
+<tr><td>XSS in bridge pages</td><td>A hostile window title or URL in the control page</td><td><code>escapeHtml</code>. Inline JSON escapes <code>&lt;</code> as <code><</code>.</td></tr>
+<tr><td>Cross-window spoofing</td><td>A page answers another window's call, or attaches to a window in another slot</td><td><code>windowAllowed(host, state)</code> on every endpoint and socket. <code>settleCall</code> requires <code>pending.target === from</code>.</td></tr>
+<tr><td>Timing attack on the token</td><td>Byte-by-byte timing of the comparison</td><td>Length check, then <code>crypto.timingSafeEqual</code>.</td></tr>
+<tr><td>Crashing main</td><td>Malformed frames or huge bodies</td><td>Every unpack and handler is wrapped in try/catch, as is upgrade. <code>sendSync</code> bodies are capped at 64 MB. An uncaught exception would show Electron's crash dialog.</td></tr>
+</tbody></table></div>
+
+<h3>Accepted risks</h3>
+<ul>
+<li><strong>Link = control.</strong> Anyone with the URL owns the main process, by design. Rotate with <code>--new-token</code>. A plain-http <code>--public-host</code> prints a warning.</li>
+<li><strong>No context isolation.</strong> Any script on a bridged page can do IPC directly. Don't load untrusted remote content in a window that has a preload, which is already the rule in Electron.</li>
+<li><strong>Framing headers stripped.</strong> <code>X-Frame-Options</code> and CSP <code>frame-ancestors</code> are removed so pages fit in panels. That's acceptable on loopback with auth, but it is a relaxation.</li>
+<li><strong>Permissions delegated.</strong> Iframes get <code>allow="clipboard-read; clipboard-write; fullscreen; camera; microphone; display-capture; geolocation; autoplay"</code>, so apps can request them as they would in Electron.</li>
+<li><strong>The token persists</strong> in <code>~/.electron2web/token</code> (0600), so bookmarks survive restarts. That trades some security for convenience.</li>
+</ul>
+</section>
+
+<!-- ============================================================ PUBLIC -->
+<section>
+<h2 id="public">Public host mode (tunnels and proxies)</h2>
+<p><code>--public-host https://abc.trycloudflare.com</code> makes the bridge also answer for that host. A tunnel gives you <em>one</em> hostname, so the <code>o&lt;n&gt;</code> subdomain scheme can't work there. Routing switches to paths.</p>
+
+<figure>
+<div class="scroll">
+<svg class="dg" viewBox="0 0 900 240" role="img" aria-label="Public host routing: a remote browser reaches the bridge through an https tunnel that keeps the Host header; the bridge routes by path to the shell, loadFile folders, WebSockets, or the root slot dev server.">
+  <defs>
+    <marker id="f9a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="fc"/></marker>
+  </defs>
+  <rect class="bw" x="20" y="72" width="170" height="80" rx="8"/><text class="b" x="105" y="104" text-anchor="middle">remote Chrome</text><text class="s" x="105" y="124" text-anchor="middle">teammate or agent</text>
+  <rect class="bx" x="250" y="72" width="170" height="80" rx="8"/><text class="b" x="335" y="104" text-anchor="middle">cloudflared</text><text class="s" x="335" y="124" text-anchor="middle">https, keeps Host</text>
+  <line class="ln" x1="190" y1="112" x2="246" y2="112" marker-end="url(#f9a)"/><text class="s halo" x="218" y="104" text-anchor="middle">https</text>
+  <line class="ln" x1="420" y1="112" x2="476" y2="112" marker-end="url(#f9a)"/><text class="s halo" x="448" y="104" text-anchor="middle">http</text>
+  <rect class="bm" x="480" y="30" width="400" height="190" rx="10"/>
+  <text class="b" x="496" y="56">bridge · 127.0.0.1:4400</text>
+  <text x="496" y="90">/__electron2web/app</text><text class="s" x="760" y="90">shell</text>
+  <text x="496" y="116">/__electron2web/s1/…</text><text class="s" x="760" y="116">loadFile folder</text>
+  <text x="496" y="142">/__electron2web/ipc, /shell</text><text class="s" x="760" y="142">WebSockets</text>
+  <text x="496" y="168">everything else</text><text class="s" x="760" y="168">root slot (dev server)</text>
+  <text class="s" x="496" y="202">gzip text bodies · deflate WS frames over 1 KB</text>
+</svg>
+</div>
+<figcaption><b>One hostname means one origin for everything.</b> Windows share storage with each other and with the shell, so the shell needs no token. Only the first http(s) origin the app loads gets the root. A second one can't be served and shows an "unreachable" note.</figcaption>
+</figure>
+<ul>
+<li><strong>Host matching.</strong> cloudflared, ngrok and localtunnel keep the <code>Host</code> header. nginx rewrites it by default, so on a <em>loopback</em> legacy host the bridge also accepts the public host from <code>X-Forwarded-Host</code>. Only local processes can reach that address, and a web page can't set that header cross-origin without a CORS preflight the bridge never grants.</li>
+<li><strong>Cookie</strong> gets <code>Secure</code> over https. Origin checks expect the exact public origin, including the scheme.</li>
+<li><strong>Bandwidth.</strong> Everything crosses your upload link, so text responses are gzipped (a 10 MB webpack dev bundle drops to about 2 MB), with a small cache of compressed bodies. The public WebSocket server uses <code>perMessageDeflate</code> with a 1 KB threshold. Locally, compression would only add latency, so it's off.</li>
+<li><strong>Hints.</strong> If a request arrives with <code>X-Forwarded-For</code> for an unknown host, the bridge logs once: "restart with --public-host …".</li>
+</ul>
+</section>
+
+<!-- ============================================================ RESILIENCE -->
+<section>
+<h2 id="resilience">Restarts and failure handling</h2>
+<div class="tbl"><table>
+<thead><tr><th>Situation</th><th>What happens</th></tr></thead>
+<tbody>
+<tr><td>electron-vite rebuilds main and restarts Electron</td><td>The sockets close. The runtime rejects pending invokes and shows a red banner. It polls <code>/ping</code> every 400 ms and reloads once the bridge answers. The shell does the same and reloads entirely, because window ids start over. The new bridge retries the port for up to 10 s. The token is the same, so cookies stay valid.</td></tr>
+<tr><td>Bridge can't start (missing deps, bad env)</td><td><code>safeInstall</code> logs why and returns the untouched <code>electron</code>, so the app runs as a normal desktop window.</td></tr>
+<tr><td>No tab connected when main calls into the page</td><td><code>call()</code> queues and is redelivered when a socket connects. After 60 s it rejects with <code>ETIMEDOUT</code>.</td></tr>
+<tr><td>Window closed while its tab is open</td><td>Main sends <code>closed</code>, and the runtime marks the page closed and shows a banner. It won't auto-reload, because that would attach the page to a different window.</td></tr>
+<tr><td>Dev server drops a keep-alive socket while it's being reused</td><td>Bodiless requests (GET, HEAD) are retried once on a fresh connection when the error is <code>ECONNRESET</code>.</td></tr>
+<tr><td>Dev server listens on 127.0.0.1 but "localhost" resolves to ::1 first</td><td>The proxy caches the address that worked, so it skips a failed IPv6 attempt on every new connection.</td></tr>
+<tr><td>Ctrl+C on Windows</td><td>The shell wrapper doesn't forward signals, so the CLI runs <code>taskkill /pid … /T /F</code> to kill the whole tree, including Electron and the dev server.</td></tr>
+<tr><td>App quits</td><td><code>will-quit</code>: terminate the sockets, close the server, and delete the session files that still name this pid.</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- ============================================================ DECISIONS -->
+<section>
+<h2 id="decisions">Design decisions worth defending</h2>
+<p>These are the non-obvious calls an interviewer will poke at. Know the reason behind each one.</p>
+<div class="why">
+  <div><h4>Patch <code>Module._load</code> instead of asking users to change code</h4><p>Zero app changes is the product. <code>NODE_OPTIONS=--require</code> reaches the Electron main process even when it's launched indirectly by npm or electron-vite. The cost: an ESM main that uses <code>import</code> bypasses <code>Module._load</code> and needs a loader hook. electron-vite compiles main to CJS, so the common case works.</p><p class="src">hook.cjs:14-22</p></div>
+  <div><h4>Return a getter-mirror of the exports, not a mutated module</h4><p>Electron's exports are lazy getters and may be read-only. The hook builds a new object with a getter per key that returns the patch's override or the original. <code>webContents</code> is wrapped with <code>Object.create</code> for the same reason.</p><p class="src">hook.cjs:58-66 · window.cjs:238</p></div>
+  <div><h4>The subclass must be named <code>BrowserWindow</code></h4><p>Electron's <code>BrowserWindow.fromId()</code> and <code>getAllWindows()</code> keep only windows whose <code>constructor.name</code> is exactly <code>BrowserWindow</code>. A class named <code>BridgedWindow</code> would vanish from those lists.</p><p class="src">window.cjs:33-35</p></div>
+  <div><h4>A <code>WeakSet</code> for "is bridged", not a class field</h4><p>Electron's native constructor can call overridden methods such as <code>setBounds</code> before a subclass field is initialised. A module-level <code>WeakSet</code> is safe at that point and doesn't keep closed windows alive.</p><p class="src">window.cjs:22-24</p></div>
+  <div><h4>Bridge only windows that have a preload</h4><p>A window without a preload can't talk to main, so it's a helper: a hidden print or PDF window, or an external-link popup. Those must keep loading and printing in real Electron. The example app's <code>printToPDF</code> helper relies on this.</p><p class="src">window.cjs:5-10</p></div>
+  <div><h4>Keep a real hidden window instead of faking one</h4><p>Main gets a genuine <code>id</code>, <code>webContents</code>, <code>EventEmitter</code> and <code>ipc</code> object. <code>fromWebContents</code>, <code>fromId</code> and per-window IPC handlers all keep working, and only appearance and content are redirected.</p></div>
+  <div><h4>Unparent native dialogs</h4><p>A dialog parented to a hidden window may never appear (Windows) or may attach as an invisible sheet (macOS). The patch drops a leading <code>BaseWindow</code> argument. In-tab dialogs are planned for P1.</p><p class="src">patches/dialog.cjs</p></div>
+  <div><h4>One process, no separate server</h4><p>The bridge lives inside Electron main, so it calls handlers directly with no second hop and no serialisation between processes. The cost: <code>dialog.*Sync</code> blocks main, so the bridge can't answer the tab during it. The roadmap's fix is a <code>worker_thread</code> server with <code>Atomics.wait</code>.</p></div>
+  <div><h4>Two windows, one tab</h4><p>A shell with iframes keeps every window visible to an agent in one DOM, with stable selectors (<code>data-window-number</code>, <code>data-state</code>) and a JSON state endpoint. Separate browser tabs would hide windows from an agent that controls a single tab.</p></div>
+</div>
+</section>
+
+<!-- ============================================================ LIMITS -->
+<section>
+<h2 id="limits">Limits and roadmap</h2>
+<div class="tbl"><table>
+<thead><tr><th>Not supported yet</th><th>Why it's hard</th><th>Planned approach</th></tr></thead>
+<tbody>
+<tr><td><code>nodeIntegration</code>, Node built-ins in the preload</td><td>No Node in a browser</td><td>"Node RPC": polyfill pure modules, proxy <code>fs</code>, <code>os</code> and the rest to main (async over WS, <code>*Sync</code> over sync XHR)</td></tr>
+<tr><td><code>MessagePort</code> IPC</td><td>Ports can't cross a WebSocket</td><td>A port proxy with ids, relaying <code>postMessage</code>, <code>start</code> and <code>close</code></td></tr>
+<tr><td><code>&lt;webview&gt;</code>, <code>BrowserView</code>, <code>WebContentsView</code></td><td>Nested web contents</td><td>Positioned iframes inside the panel</td></tr>
+<tr><td>Menus, Tray, Notification, in-tab dialogs</td><td>Native UI is invisible to agents</td><td>A "web surface" per feature with ARIA roles. <code>--native</code> opts a feature back to the OS UI</td></tr>
+<tr><td><code>printToPDF</code>, <code>capturePage</code></td><td>The real renderer has no content</td><td>The tab sends a DOM snapshot to a hidden real helper window</td></tr>
+<tr><td><code>protocol.handle</code> custom schemes</td><td>The browser doesn't know <code>app://</code></td><td>Bridge through the proxy</td></tr>
+<tr><td>ESM main, packaged apps (asar, fuses)</td><td><code>import</code> skips <code>Module._load</code>. Fuses can disable <code>NODE_OPTIONS</code></td><td>A loader hook for ESM. Packaged apps stay out of scope: this is a dev tool</td></tr>
+<tr><td>Firefox</td><td>Needs <code>*.localhost</code> to resolve to loopback</td><td>Not verified</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- ============================================================ REFERENCE -->
+<section>
+<h2 id="reference">Protocol reference</h2>
+<h3>Wire messages</h3>
+<div class="tbl"><table>
+<thead><tr><th>Channel</th><th>Direction</th><th>Messages</th></tr></thead>
+<tbody>
+<tr><td rowspan="2"><code>WS /ipc?win=&lt;id&gt;</code><br>msgpack</td><td>tab → main</td><td><code>invoke {id, channel, args}</code> · <code>send {channel, args}</code> · <code>lifecycle {event}</code> · <code>title {title}</code> · <code>focus</code> · <code>call-result {id, value | error}</code></td></tr>
+<tr><td>main → tab</td><td><code>result {id, value | error}</code> · <code>push {channel, args}</code> · <code>navigate {path}</code> · <code>reload</code> · <code>print</code> · <code>call {id, op, payload}</code> · <code>closed</code></td></tr>
+<tr><td rowspan="2"><code>WS /shell</code><br>JSON</td><td>shell → main</td><td><code>viewport {width, height}</code> · <code>panel {id, changes}</code> · <code>close {id}</code> · <code>call-result</code></td></tr>
+<tr><td>main → shell</td><td><code>init {layout, windows}</code> · <code>window {view}</code> · <code>removed {id}</code> · <code>call</code></td></tr>
+<tr><td><code>POST /sync?win=&lt;id&gt;</code></td><td>tab → main → tab</td><td>body <code>pack({channel, args})</code>, reply base64 <code>pack({value})</code></td></tr>
+</tbody></table></div>
+
+<h3>HTTP endpoints (all under <code>/__electron2web</code>)</h3>
+<div class="tbl"><table>
+<thead><tr><th>Path</th><th>Hosts</th><th>Guard</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>/auth?token&amp;next</code></td><td>any allowed</td><td>token</td><td>Sets the cookie, then navigates to <code>next</code></td></tr>
+<tr><td><code>/</code> (site root)</td><td>shell</td><td>cookie</td><td>Shell page. In the <code>single</code> layout, redirects to the main window</td></tr>
+<tr><td><code>/__electron2web/</code></td><td>shell, legacy, public</td><td>cookie</td><td>Window list with "open alone" links. Never on slot hosts</td></tr>
+<tr><td><code>/state</code></td><td>any</td><td>cookie</td><td>JSON of every window, for tests and agents</td></tr>
+<tr><td><code>/ping</code></td><td>any</td><td>cookie</td><td>Health check used for reconnects</td></tr>
+<tr><td><code>/loader.js?slot</code></td><td>slot, public</td><td>cookie</td><td>Picks the window, writes the script tags</td></tr>
+<tr><td><code>/boot.js?win</code>, <code>/preload.js?win</code></td><td>slot, public</td><td>cookie + window ∈ slot</td><td>Config and preload bundle (with an ETag)</td></tr>
+<tr><td><code>/runtime.&lt;hash&gt;.js</code>, <code>/map/&lt;hash&gt;.js.map</code></td><td>slot, public</td><td>cookie</td><td>Immutable runtime, source maps</td></tr>
+<tr><td><code>/exec?win&amp;key</code></td><td>slot, public</td><td>cookie + one-shot key</td><td>Code for <code>executeJavaScript</code></td></tr>
+<tr><td><code>/sync?win</code></td><td>slot, public</td><td>cookie + POST + Origin</td><td><code>sendSync</code></td></tr>
+<tr><td>anything else</td><td>slot</td><td>cookie</td><td>Proxied to the dev server (HTML gets the loader injected) or read from the <code>loadFile</code> folder. Other WS upgrades, such as Vite HMR, are piped through</td></tr>
+</tbody></table></div>
+
+<h3>For agents</h3>
+<pre><code><span class="c">// in the shell tab</span>
+electron2web.windows()   <span class="c">// [{ number, id, title, state, focused, visible, minimized, maximized, bounds }]</span>
+electron2web.focus(2); electron2web.minimize(1); electron2web.close(2);
+electron2web.frame(1)    <span class="c">// the panel's &lt;iframe&gt;</span>
+<span class="c">// selectors: [data-window-number="1"][data-state="focused"]</span>
+<span class="c">// files: ~/.electron2web/session.json → { url, publicUrl, stateUrl, windowsUrl, pid, port }</span></code></pre>
+</section>
+
+<!-- ============================================================ INTERVIEW -->
+<section>
+<h2 id="interview">Interview questions</h2>
+<p>Answer out loud before you open each one. The answers are short on purpose: say the mechanism, then the reason.</p>
+<div class="toolbar">
+  <button class="btn" type="button" id="openAll">Open all answers</button>
+  <button class="btn" type="button" id="closeAll">Close all</button>
+</div>
+
+<p class="qcat">Electron fundamentals</p>
+<details class="qa"><summary>Explain main, renderer and preload, and who trusts whom.</summary><div class="a"><p>Main is one Node process with full OS access. It owns windows and app lifecycle. Each window's page runs in a Chromium renderer, which should be treated as untrusted. The preload runs in the renderer before the page with a narrow Electron API, and it exposes a minimal surface through <code>contextBridge</code>. Main validates every IPC message because the renderer could be compromised.</p></div></details>
+<details class="qa"><summary>What does contextIsolation protect against?</summary><div class="a"><p>It runs the preload and the page in separate JS worlds with separate globals and built-ins. Without it, page code (or an XSS payload) can overwrite prototypes the preload uses, or grab references to <code>ipcRenderer</code>. <code>contextBridge</code> copies values between the worlds and wraps functions in proxies. <em>In electron2web this is not emulated, so be ready to say that.</em></p></div></details>
+<details class="qa"><summary>invoke vs send vs sendSync. When is sendSync a mistake?</summary><div class="a"><p><code>invoke</code>/<code>handle</code> is request-response with a Promise, and it's the default. <code>send</code>/<code>on</code> is fire-and-forget. <code>sendSync</code> blocks the renderer's main thread until main sets <code>event.returnValue</code>, which freezes the UI if main is busy. Use it only for legacy code or a tiny synchronous value needed at startup.</p></div></details>
+<details class="qa"><summary>What can't cross IPC?</summary><div class="a"><p>Anything structured clone can't copy: functions, Promises, DOM nodes, Symbols, and class identity (prototypes are lost, so you get plain objects). Errors lose custom properties. Buffers arrive as <code>Uint8Array</code>.</p></div></details>
+<details class="qa"><summary>Why create windows with show:false and wait for ready-to-show?</summary><div class="a"><p>It avoids a white or unstyled flash. <code>ready-to-show</code> fires once the page has rendered its first frame. electron2web maps it to the tab's first <code>load</code> event, so app code written this way works unchanged.</p></div></details>
+<details class="qa"><summary>How do you validate an IPC sender?</summary><div class="a"><p>Check <code>event.senderFrame.url</code> or <code>origin</code> against an allowlist. Never trust the arguments. Expose narrow, intent-level APIs (<code>saveDocument(text)</code>, not <code>writeFile(path, data)</code>). Here <code>senderFrame</code> carries the window's target URL, so origin checks still work.</p></div></details>
+
+<p class="qcat">Architecture</p>
+<details class="qa"><summary>How does electron2web get into the main process without code changes?</summary><div class="a"><p>The CLI spawns your command with <code>NODE_OPTIONS=--require hook.cjs</code>. Every Node child loads the hook. It does nothing outside Electron, and inside Electron it wraps <code>Module._load</code>. On the first <code>require('electron')</code> with <code>process.type === 'browser'</code>, it starts the bridge, applies the patches, and returns a getter-mirror of Electron's exports with the overrides swapped in.</p></div></details>
+<details class="qa"><summary>Why check process.type lazily, inside the _load wrapper?</summary><div class="a"><p><code>NODE_OPTIONS</code> preloads can run before Electron sets <code>process.type</code>. Checking at require time also keeps the hook inert in renderers and utility processes.</p></div></details>
+<details class="qa"><summary>What does the patched BrowserWindow actually do?</summary><div class="a"><p>If the window has a preload, it calls <code>super({...options, show:false})</code> and registers with the bridge. Frame methods (<code>show</code>, <code>focus</code>, <code>setBounds</code>, <code>maximize</code>, <code>setTitle</code> and the rest) write to the mirrored view, and the getters read from it. <code>webContents.loadURL</code> records a target, <code>send</code> pushes over the WS, and <code>executeJavaScript</code> runs in the tab. A window with no preload is left as plain Electron.</p></div></details>
+<details class="qa"><summary>If the real window never loads, when does loadURL resolve?</summary><div class="a"><p>When the tab fires <code>load</code>, which the runtime reports as <code>did-finish-load</code>. The bridge keeps <code>loadWaiters</code> per window and resolves them then. It also fires <code>ready-to-show</code> the first time. That's Electron's own contract.</p></div></details>
+<details class="qa"><summary>How does the browser page know which Electron window it belongs to?</summary><div class="a"><p>The shell names each iframe <code>__ew:&lt;id&gt;</code>. The injected loader reads <code>window.name</code>, or <code>?__ew_win=&lt;id&gt;</code> in a standalone tab, and checks the id against the windows in that origin's slot. It then writes <code>boot.js?win=id</code>. The bridge re-checks <code>windowAllowed(host, state)</code> on every endpoint and socket.</p></div></details>
+<details class="qa"><summary>How does the preload run before the page's own scripts?</summary><div class="a"><p>The bridge injects one external <code>&lt;script src=loader.js&gt;</code> right after <code>&lt;head&gt;</code>. The loader <code>document.write</code>s three more scripts (boot, runtime, preload). Scripts written during parsing block the parser and run in order, ahead of the rest of the document.</p></div></details>
+<details class="qa"><summary>How is a preload written for Electron made to run in a browser?</summary><div class="a"><p>esbuild bundles it with a plugin. <code>electron</code> resolves to <code>globalThis.__electronShim</code>. Node built-ins become Proxies that throw on use. <code>process</code> is defined as a shim scoped to the preload, and <code>global</code> as <code>globalThis</code>. The build starts at window creation, is cached by input mtimes, and is served with an ETag.</p></div></details>
+<details class="qa"><summary>Why one subdomain per page origin?</summary><div class="a"><p>To reproduce Electron's storage model. Windows on the same origin share <code>localStorage</code> and cookies, and windows on different origins don't. The proxy also routes by <code>Host</code>, so different windows can load different upstream servers. Chrome resolves <code>*.localhost</code> to loopback, so subdomains need no DNS.</p></div></details>
+
+<p class="qcat">IPC</p>
+<details class="qa"><summary>Walk through an invoke round trip.</summary><div class="a"><p>The page calls <code>window.api.x()</code>. The preload calls <code>ipcRenderer.invoke</code> on the shim. The runtime stores <code>{resolve, reject}</code> under a new id and sends a msgpack <code>invoke</code> frame. The bridge looks up the handler (window-level first, then global), calls it with an event whose <code>sender</code> is the real hidden <code>webContents</code>, and sends back a <code>result</code> frame. The runtime resolves the stored Promise. Errors are rebuilt with Electron's message format.</p></div></details>
+<details class="qa"><summary>How do you implement sendSync in a browser?</summary><div class="a"><p>With a synchronous XHR: <code>xhr.open('POST', url, false)</code>. It's the only main-thread blocking primitive left in browsers. The bridge emits the message, reads <code>event.returnValue</code>, and replies in base64. It's guarded by POST plus an Origin check, and bodies are capped at 64 MB.</p></div></details>
+<details class="qa"><summary>How does webContents.executeJavaScript work when the page's CSP blocks eval?</summary><div class="a"><p>The bridge stores the code under a random one-shot key and sends a <code>call</code>. The runtime adds a same-origin <code>&lt;script src=/exec?key=…&gt;</code>, which <code>script-src 'self'</code> allows. The script hands its function back through a global callback, and the result returns as <code>call-result</code>. A load event without the callback means the code had a syntax error.</p></div></details>
+<details class="qa"><summary>Why msgpack and not JSON? What were the gotchas?</summary><div class="a"><p>JSON drops Date, Map, Set, BigInt, undefined, binary data and cycles. msgpackr with <code>structuredClone</code>, <code>useRecords</code>, <code>mapsAsObjects:false</code> and the BigInt extension gets close to Electron's structured clone. Gotcha 1: msgpackr reuses its buffer, so the result must be copied before it's queued. Gotcha 2: the default build uses <code>new Function</code>, which CSP blocks, so the browser bundle uses <code>index-no-eval</code>.</p></div></details>
+<details class="qa"><summary>How can main call into the page and get an answer?</summary><div class="a"><p><code>bridge.call(target, op, payload)</code> sends <code>{type:'call', id, op}</code> to the newest open socket for the window, or for the shell. Calls queue while no socket exists and are redelivered when one connects. They reject with <code>ETIMEDOUT</code> after 60 s. Only the target's socket may settle a call.</p></div></details>
+
+<p class="qcat">Security</p>
+<details class="qa"><summary>What's the threat model, and what are the layers?</summary><div class="a"><p>The asset is a socket that can call every IPC handler, which means file and shell access. The attackers are other machines, malicious websites in the same browser, DNS rebinding, and other local servers. The layers are a loopback bind, a Host allowlist, a token exchanged for an <code>HttpOnly; SameSite=Strict</code> host-only cookie, constant-time comparison, Origin checks on WebSockets and sync POSTs, and window-to-slot binding. On top of that: no-referrer, the token removed from the env, a body cap, and crash-proof frame handling.</p></div></details>
+<details class="qa"><summary>Explain DNS rebinding and how the bridge stops it.</summary><div class="a"><p>An attacker's domain first resolves to their server, then to 127.0.0.1. Their page is now "same-origin" with the local service and can read its responses. The defence is to check the <code>Host</code> header: a rebound request still says <code>Host: evil.com</code>, and <code>classifyHost</code> returns 403 for any host not on the allowlist.</p></div></details>
+<details class="qa"><summary>Why is the Origin check on WebSockets essential?</summary><div class="a"><p>The same-origin policy and CORS don't apply to WebSocket handshakes, and browsers attach cookies to them. Without an Origin check, any site you visit could open <code>ws://app.localhost:4400/…</code> with your cookie. That attack is Cross-Site WebSocket Hijacking. SameSite=Strict also helps here, but the Origin check is the primary control.</p></div></details>
+<details class="qa"><summary>Why not set the cookie on localhost or 127.0.0.1?</summary><div class="a"><p>Cookies aren't isolated by port. A <code>localhost</code> cookie goes to every server on every port, including your dev server and anything else running locally. <code>app.localhost</code> is a dedicated host, and the cookie is host-only.</p></div></details>
+<details class="qa"><summary>The shell page contains the token. Isn't that a leak?</summary><div class="a"><p>It's served only on the shell origin, and only to a browser that already has the cookie. App pages run on <code>o&lt;n&gt;</code> origins, which are cross-origin to the shell, so the same-origin policy stops them reading its DOM, and no CORS headers allow a fetch read. The window list with auth links is never served on slot origins. In public mode everything shares one origin, so the shell gets <code>token: null</code> and doesn't need it.</p></div></details>
+<details class="qa"><summary>What security does the app lose compared with running in Electron?</summary><div class="a"><p>Context isolation: preload and page share a world, so any page script can reach the IPC shim. The OS sandbox no longer applies (though the preload has no Node at all). Framing protections are stripped. Device permissions are delegated to the iframes. Anyone with the link has full control. Mitigation: don't load untrusted content in bridged windows, and keep the link private.</p></div></details>
+
+<p class="qcat">Edge cases and trade-offs</p>
+<details class="qa"><summary>What happens when Electron restarts during development?</summary><div class="a"><p>The sockets drop. The runtime and the shell show a banner and poll <code>/ping</code> every 400 ms. When the new bridge answers (it retries the port for 10 s), they reload. The token is persisted, so the cookie stays valid. The <code>--open</code> marker file stops each restart from opening another tab.</p></div></details>
+<details class="qa"><summary>How are native dialogs handled, and how would you move them into the tab?</summary><div class="a"><p>For now they stay native, but unparented, because a hidden parent hides them. The planned design: <code>dialog.showOpenDialog</code> becomes <code>bridge.call('shell', 'ui.openDialog')</code>, which renders an HTML file browser backed by main's real filesystem and returns Electron's exact shapes. The <code>*Sync</code> variants block main, so they need the bridge in a <code>worker_thread</code>, with main waiting on <code>Atomics.wait</code>.</p></div></details>
+<details class="qa"><summary>Why does a tunnel break the subdomain scheme, and what's the workaround?</summary><div class="a"><p>A tunnel gives exactly one hostname. Routing therefore switches to paths: the shell at <code>/__electron2web/app</code>, the first http(s) origin at <code>/</code> (dev servers use absolute paths), and <code>loadFile</code> folders at <code>/__electron2web/s&lt;n&gt;/</code> (builds use relative paths). The cost is one shared origin and only one http(s) origin served remotely.</p></div></details>
+<details class="qa"><summary>Name three performance choices.</summary><div class="a"><p>Keep-alive agents to the dev server that remember the working IP (avoiding a failed ::1 attempt per connection). A hash-named immutable runtime and ETag-cached preloads rebuilt only on mtime change. On the public host, gzip for text bodies and WS deflate above 1 KB, both left off locally to save latency.</p></div></details>
+<details class="qa"><summary>How would you test this?</summary><div class="a"><p><code>examples/basic-app</code> runs 12 IPC self-checks in the page: invoke, send, reply, sendSync, push streams, a 1 MB Buffer, structured-clone round trips, errors, executeJavaScript under CSP, multi-window, print, and helper-window PDF. Agents and Playwright use <code>/__electron2web/state</code>, <code>window.electron2web</code> and the <code>data-*</code> selectors. The security checks are negative tests: a foreign Host, a wrong Origin, a missing cookie.</p></div></details>
+<details class="qa"><summary>If you owned this, what would you fix first?</summary><div class="a"><p>Emulate context isolation. One option is a hidden same-origin iframe or ShadowRealm for the preload, with structured-clone copies at the boundary. Then ESM main support through a <code>module.register</code> loader hook, then in-tab dialogs and menus (agents can't see them today), then <code>setWindowOpenHandler</code>/<code>will-navigate</code>, and finally MessagePort proxying.</p></div></details>
+</section>
+
+<footer>
+  Built from the electron2web source (<code>packages/electron2web</code>, version 0.1.0-beta.2): <code>bin/cli.js</code>, <code>src/hook.cjs</code>, <code>src/patches/*</code>, <code>src/bridge-server.cjs</code>, <code>src/bundler.cjs</code>, <code>src/codec.cjs</code>, <code>src/client/*</code>, and the project docs.
+</footer>
+</main>
+</div>
+
+<script>
+(function () {
+  var all = function () { return document.querySelectorAll('details.qa'); };
+  document.getElementById('openAll').addEventListener('click', function () { all().forEach(function (d) { d.open = true; }); });
+  document.getElementById('closeAll').addEventListener('click', function () { all().forEach(function (d) { d.open = false; }); });
+})();
+</script>
+</body>
+</html>
